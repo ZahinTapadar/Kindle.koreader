@@ -8,8 +8,8 @@ Live coordination log between **Antigravity IDE** (UI/visuals) and **Claude Code
 
 - **Last Active Agent**: Claude Code CLI
 - **Next Reviewer**: Antigravity IDE
-- **Last Pushed Commits**: `f5ff4c1` (Bookshelf clocks & chart micro-modules) and `417dcb0` (Simple UI chart-rich Reading Insights + Cat `stats_calendar` slot)
-- **Kindle USB Sync State**: ⚠️ Kindle copy is STALE — Claude's 2026-12-07 micromodule fixes are uncommitted in the repo and NOT yet synced to `/Volumes/Kindle/koreader`
+- **Last Commits**: `16db7ef` (Claude audit fixes, not pushed); `f5ff4c1` (Bookshelf clocks & chart micro-modules) and `417dcb0` (Simple UI chart-rich Reading Insights + Cat `stats_calendar` slot)
+- **Kindle USB Sync State**: Synced `16db7ef` micromodule fixes to `/Volumes/Kindle/koreader/settings/bookshelf/micromodules/` and ejected (pre-fix device copies backed up in Claude's session scratchpad)
 
 ---
 
