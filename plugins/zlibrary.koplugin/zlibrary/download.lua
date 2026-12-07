@@ -173,33 +173,32 @@ local function _parseSeriesField(raw)
     return name, idx and tonumber(idx) or nil
 end
 
--- Extract BookInfo immediately and notify FileManager, Bookshelf, and Simple UI so
--- newly downloaded books appear right away (no 2-minute wait) and keep series metadata
--- even when the EPUB OPF omitted calibre:series / belongs-to-collection tags.
+-- Notify FileManager, Bookshelf, and Simple UI immediately after a download finishes
+-- (never calls BookInfoManager:extractBookInfo on the main process, so KOReader's
+-- cre_cache is left untouched and UI stays responsive).
 local function _indexAndRefreshLibrary(filepath, book, refresh_fm)
     UIManager:nextTick(function()
-        if filepath and util.fileExists(filepath) then
-            local ok_bim, BIM = pcall(require, "bookinfomanager")
-            if ok_bim and BIM then
-                pcall(function()
-                    BIM:extractBookInfo(filepath)
-                    local s_name, s_idx = _parseSeriesField(book and book.series)
-                    if s_name then
-                        local info = BIM:getBookInfo(filepath)
-                        if not info or not info.series or info.series == "" then
-                            local props = { series = s_name }
-                            if s_idx then props.series_index = s_idx end
-                            BIM:setBookInfoProperties(filepath, props)
-                        end
-                    end
-                end)
-            end
-        end
-
         local Repo = package.loaded["lib/bookshelf_book_repository"]
         if Repo then
             if Repo.invalidateWalkCache then pcall(Repo.invalidateWalkCache) end
             if Repo.invalidateBookCache then pcall(Repo.invalidateBookCache, "zlibrary-download") end
+        end
+
+        if filepath and util.fileExists(filepath) then
+            local s_name, s_idx = _parseSeriesField(book and book.series)
+            if s_name then
+                local BIM = package.loaded["bookinfomanager"]
+                if BIM and BIM.getBookInfo and BIM.setBookInfoProperties then
+                    pcall(function()
+                        local info = BIM:getBookInfo(filepath)
+                        if info and (not info.series or info.series == "") then
+                            local props = { series = s_name }
+                            if s_idx then props.series_index = s_idx end
+                            BIM:setBookInfoProperties(filepath, props)
+                        end
+                    end)
+                end
+            end
         end
 
         local ok_ev, Event = pcall(require, "ui/event")
@@ -208,8 +207,8 @@ local function _indexAndRefreshLibrary(filepath, book, refresh_fm)
         end
 
         if refresh_fm then
-            local FileManager = require("apps/filemanager/filemanager")
-            if FileManager.instance then
+            local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+            if ok_fm and FileManager and FileManager.instance then
                 FileManager.instance:onRefresh()
                 UIManager:setDirty(FileManager.instance, "ui")
             end
