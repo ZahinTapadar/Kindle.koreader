@@ -8,5 +8,7 @@
   "languages": [
     "en"
   ],
-  "storage_size_limit": "2 GB"
+  "storage_size_limit": "2 GB",
+  "library_view_mode": "grid",
+  "search_view_mode": "grid"
 }

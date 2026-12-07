@@ -24,9 +24,12 @@ cp "$REPO_ROOT/configs/simpleui/sui_settings.lua" "$KINDLE_KO/settings/simpleui/
 if [[ -d "$REPO_ROOT/assets/screensavers" ]]; then
   rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/assets/screensavers/" "$KINDLE_KO/settings/simpleui/sui_wallpapers/"
 fi
+if [[ -f "$REPO_ROOT/configs/rakuyomi/settings.json" && -d "$KINDLE_KO/rakuyomi" ]]; then
+  cp "$REPO_ROOT/configs/rakuyomi/settings.json" "$KINDLE_KO/rakuyomi/settings.json"
+fi
 
 if command -v dot_clean >/dev/null 2>&1; then
-  dot_clean "$KINDLE_KO/plugins" "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui" || true
+  dot_clean "$KINDLE_KO/plugins" "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui" "$KINDLE_KO/rakuyomi" || true
 fi
 
 echo "Done! Safely eject your Kindle and restart KOReader."
