@@ -36,9 +36,9 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 ## UI Configurations & Screensavers
 
 - **Simple UI (`configs/simpleui/sui_settings.lua`)**:
-  - Floating `"framed"` bottom bar (`90%` width) with **Home**, **Stats (`stats_calendar`)**, **Settings**, and **Power** tabs.
-  - Card frames enabled on **Currently Reading** (`with_pct` progress bar) and **Recent** books.
-  - Wallpaper opacity tuned to `25%` for crisp e-ink contrast.
+  - Transparent top bar (right-aligned **Wi-Fi** + **Battery**) and borderless `"bare"` transparent bottom bar with custom **Cat** SVG icons (`configs/simpleui/sui_icons/packs/Cat/`): **Library**, **Home**, **Settings**, and **Power**.
+  - Centered minimal Home layout: large **Clock + Date**, centered **Quote of the Day**, and cardless **Currently Reading** with cover, **Title**, **Author**, 4-line **Synopsis** (`configs/simpleui/plugin_patches/`), inline `%` progress bar (`with_pct`), and compact stats (`days · time read · time left`).
+  - Wallpaper lightening tuned (`40%`) over `sui_05_misty_cat.jpg` (plus 7 additional wallpapers synced to `assets/screensavers/`).
 - **Transparent Overlay & Screensavers (`assets/screensavers/`)**:
   - Includes alpha-transparent PNG cutouts (`transparent.png`, `transparent2.png`, `transparent3.png`, `transparent4.png`) paired with `screensaver_img_background = "none"` in `settings.reader.lua` so the overlay floats over your current page or Simple UI screen.
 - **Rakuyomi (`configs/rakuyomi/settings.json`)**:

@@ -18,9 +18,15 @@ for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
 done
 
 echo "Syncing configs and screensavers to $KINDLE_KO/settings..."
-mkdir -p "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui/sui_wallpapers"
+mkdir -p "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui/sui_wallpapers" "$KINDLE_KO/settings/simpleui/sui_icons"
 cp "$REPO_ROOT/configs/bookshelf/settings.lua" "$KINDLE_KO/settings/bookshelf/settings.lua"
 cp "$REPO_ROOT/configs/simpleui/sui_settings.lua" "$KINDLE_KO/settings/simpleui/sui_settings.lua"
+if [[ -d "$REPO_ROOT/configs/simpleui/sui_icons" ]]; then
+  rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/simpleui/sui_icons/" "$KINDLE_KO/settings/simpleui/sui_icons/"
+fi
+if [[ -d "$REPO_ROOT/configs/simpleui/plugin_patches" && -d "$KINDLE_KO/plugins/simpleui.koplugin" ]]; then
+  rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/simpleui/plugin_patches/" "$KINDLE_KO/plugins/simpleui.koplugin/"
+fi
 if [[ -d "$REPO_ROOT/assets/screensavers" ]]; then
   rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/assets/screensavers/" "$KINDLE_KO/settings/simpleui/sui_wallpapers/"
 fi
