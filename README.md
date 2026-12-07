@@ -8,6 +8,7 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 .
 ├── plugins/
 │   ├── cyrisia.koplugin/      # Custom Cyrisia.com browser, EPUB compiler & reader
+│   ├── lightnovel.koplugin/   # Custom LightNovel.to browser, EPUB compiler & reader
 │   ├── wetriedtls.koplugin/   # Custom WeTriedTLS.com novel reader & EPUB compiler
 │   ├── annas.koplugin/        # Anna's Archive plugin (namespaced to `annas_zlibrary` to coexist with zlibrary.koplugin)
 │   └── zlibrary.koplugin/     # Official Z-Library plugin (v1.0.65)
@@ -15,13 +16,15 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 │   ├── bookshelf/settings.lua # Bookshelf plain theme + Fullscreen Stats Modules dashboard
 │   └── simpleui/sui_settings.lua # Simple UI modern framed dock, card frames, & Stats tab
 └── scripts/
-    └── sync-to-kindle.sh      # Sync plugins & configs to /Volumes/Kindle/koreader
+    ├── sync-to-kindle.sh      # Sync plugins & configs to /Volumes/Kindle/koreader
+    └── sync-to-boox.sh        # Sync plugins to Android/Boox /sdcard/koreader via ADB
 ```
 
 ## Plugins
 
-- **[`cyrisia.koplugin`](plugins/cyrisia.koplugin/README.md)** — Browse and search `cyrisia.com`, view book covers in **Cover View** or **List View** (with non-blocking background cover loading), save **Favorites**, track **Previously Downloaded**, compile entire web-novel series into `.epub` with embedded cover + TOC, and add series to KOReader Collections.
-- **[`wetriedtls.koplugin`](plugins/wetriedtls.koplugin/README.md)** — Read web novels from `wetriedtls.com` (pre-loaded with *The Forgotten Curse Knight*), download single chapters, **Next 20 Missing Chapters**, or **Entire Series as EPUB with Cover**.
+- **[`cyrisia.koplugin`](plugins/cyrisia.koplugin/README.md)** — Browse and search `cyrisia.com`, view book covers in **Cover View** or **List View** (with non-blocking background cover loading), save **Favorites**, track **Previously Downloaded**, compile entire web-novel series into `.epub` with embedded cover + TOC + OPF metadata, and add series to KOReader Collections.
+- **[`lightnovel.koplugin`](plugins/lightnovel.koplugin/README.md)** — Browse and search `lightnovel.to`, view covers in **Cover View** or **List View**, save **Favorites**, download **Next 20 Chapters** or **Entire Series as EPUB** with embedded cover + JSON-LD metadata, and add to KOReader Collections.
+- **[`wetriedtls.koplugin`](plugins/wetriedtls.koplugin/README.md)** — Read web novels from `wetriedtls.com` (pre-loaded with *The Forgotten Curse Knight*), download single chapters, **Next 20 Missing Chapters**, or **Entire Series as EPUB with Cover & Metadata**.
 - **[`annas.koplugin`](plugins/annas.koplugin/README.md)** — Anna's Archive KOReader plugin, patched so its internal Lua modules use `annas_zlibrary.*` instead of `zlibrary.*`, preventing `package.loaded` collisions with `zlibrary.koplugin`.
 - **[`zlibrary.koplugin`](plugins/zlibrary.koplugin/README.md)** — Official Z-Library KOReader plugin (`v1.0.65`) with search, Recommended (Personally recommended), Most Popular, and OTA updates.
 
@@ -35,11 +38,14 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
   - Minimal `"plain"` theme across shelf tabs.
   - Fullscreen Modules Dashboard (`analogue_clock`, `reading_stats`, `reading_streak`, `reading_goal`) accessible from the top-bar Modules icon, plus **Reading calendar** in the Start Menu.
 
-## Syncing to Kindle
+## Syncing to Devices
 
+### Kindle (USB)
 1. Connect your Kindle via USB (mounted at `/Volumes/Kindle`).
-2. Run:
-   ```bash
-   ./scripts/sync-to-kindle.sh
-   ```
+2. Run `./scripts/sync-to-kindle.sh`.
 3. Safely eject your Kindle and restart KOReader.
+
+### Onyx Boox / Android (ADB)
+1. Connect your Boox via USB with USB Debugging enabled.
+2. Run `./scripts/sync-to-boox.sh`.
+3. Restart KOReader on your Boox.
