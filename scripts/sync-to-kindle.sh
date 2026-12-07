@@ -17,10 +17,13 @@ for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
     "$plugin/" "$KINDLE_KO/plugins/$name/"
 done
 
-echo "Syncing configs to $KINDLE_KO/settings..."
-mkdir -p "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui"
+echo "Syncing configs and screensavers to $KINDLE_KO/settings..."
+mkdir -p "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui/sui_wallpapers"
 cp "$REPO_ROOT/configs/bookshelf/settings.lua" "$KINDLE_KO/settings/bookshelf/settings.lua"
 cp "$REPO_ROOT/configs/simpleui/sui_settings.lua" "$KINDLE_KO/settings/simpleui/sui_settings.lua"
+if [[ -d "$REPO_ROOT/assets/screensavers" ]]; then
+  rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/assets/screensavers/" "$KINDLE_KO/settings/simpleui/sui_wallpapers/"
+fi
 
 if command -v dot_clean >/dev/null 2>&1; then
   dot_clean "$KINDLE_KO/plugins" "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui" || true
