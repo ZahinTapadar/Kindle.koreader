@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+KINDLE_KO="${1:-/Volumes/Kindle/koreader}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+if [[ ! -d "$KINDLE_KO" ]]; then
+  echo "Kindle KOReader directory not found at: $KINDLE_KO"
+  echo "Connect your Kindle via USB and try again."
+  exit 1
+fi
+
+echo "Syncing plugins to $KINDLE_KO/plugins..."
+for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
+  name="$(basename "$plugin")"
+  rsync -av --delete --exclude='.git' --exclude='._*' --exclude='.DS_Store' \
+    "$plugin/" "$KINDLE_KO/plugins/$name/"
+done
+
+echo "Syncing configs to $KINDLE_KO/settings..."
+mkdir -p "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui"
+cp "$REPO_ROOT/configs/bookshelf/settings.lua" "$KINDLE_KO/settings/bookshelf/settings.lua"
+cp "$REPO_ROOT/configs/simpleui/sui_settings.lua" "$KINDLE_KO/settings/simpleui/sui_settings.lua"
+
+if command -v dot_clean >/dev/null 2>&1; then
+  dot_clean "$KINDLE_KO/plugins" "$KINDLE_KO/settings/bookshelf" "$KINDLE_KO/settings/simpleui" || true
+fi
+
+echo "Done! Safely eject your Kindle and restart KOReader."
