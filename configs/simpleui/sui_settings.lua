@@ -9,16 +9,6 @@ return {
     ["simpleui_action_stats_calendar_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_stats_calendar.svg",
     ["simpleui_action_sui_settings_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_settings.svg",
     ["simpleui_action_wifi_toggle_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_wifi_toggle.svg",
-    ["simpleui_critter_cfg_bubble_style"] = "pixel",
-    ["simpleui_critter_cfg_decor_left"] = {
-        [1] = "cat_pot",
-        [2] = "book_stack",
-    },
-    ["simpleui_critter_cfg_decor_right"] = {
-        [1] = "coffee",
-    },
-    ["simpleui_critter_cfg_pick"] = "suey",
-    ["simpleui_critter_cfg_reactions"] = true,
     ["simpleui_bar_bottom_margin_pct"] = 130,
     ["simpleui_bar_dotpager_always"] = false,
     ["simpleui_bar_enabled"] = true,
@@ -39,6 +29,55 @@ return {
     ["simpleui_browsemeta_enabled"] = true,
     ["simpleui_browsemeta_mode"] = "series",
     ["simpleui_browsemeta_show_empty"] = false,
+    ["simpleui_critter_cfg_bubble_style"] = "pixel",
+    ["simpleui_critter_cfg_decor_left"] = {
+        [1] = "cat_pot",
+        [2] = "book_stack",
+    },
+    ["simpleui_critter_cfg_decor_right"] = {
+        [1] = "coffee",
+    },
+    ["simpleui_critter_cfg_pick"] = "suey",
+    ["simpleui_critter_cfg_reactions"] = true,
+    ["simpleui_critter_deck_greeting_voice"] = {
+        ["dealt"] = {
+            [1] = "v_suey_greet_night_1",
+        },
+    },
+    ["simpleui_critter_deck_voice"] = {
+        ["dealt"] = {
+            [1] = "v_suey_greet_night_1",
+        },
+    },
+    ["simpleui_critter_dialog_deck"] = {
+        ["dealt"] = {
+            [1] = "read_next",
+        },
+    },
+    ["simpleui_critter_mood"] = {
+        ["chat_gain"] = 0,
+        ["day"] = "2026-12-08",
+        ["read_gain"] = 0,
+        ["score"] = 50,
+    },
+    ["simpleui_critter_reaction_deck_session_short_voice"] = {
+        ["dealt"] = {
+            [1] = "v_suey_session_1_short",
+        },
+    },
+    ["simpleui_critter_reactions"] = {
+        ["first_seen"] = "2026-12-08",
+        ["last_month"] = "2026-12",
+        ["last_seen"] = "2026-12-08",
+        ["last_year"] = 2026,
+        ["pending"] = {
+            ["at"] = 1796670805,
+            ["data"] = {
+                ["minutes"] = 2,
+            },
+            ["kind"] = "session",
+        },
+    },
     ["simpleui_enabled"] = true,
     ["simpleui_fc_cover_mode"] = "2_3",
     ["simpleui_fc_enabled"] = true,
@@ -200,7 +239,7 @@ return {
     ["simpleui_qs_bar_warmth"] = false,
     ["simpleui_quote_deck_count"] = 74,
     ["simpleui_quote_deck_order"] = "3,41,64,22,11,30,66,8,49,9,26,72,24,42,68,36,71,31,70,62,5,28,35,2,27,55,53,20,47,59,37,73,1,61,45,12,51,29,4,33,19,25,40,60,52,7,65,15,57,39,43,10,69,14,44,74,23,17,32,50,6,54,48,13,21,46,38,58,18,63,16,34,67,56",
-    ["simpleui_quote_deck_pos"] = 3,
+    ["simpleui_quote_deck_pos"] = 4,
     ["simpleui_reading_goals_show_annual"] = true,
     ["simpleui_reading_goals_show_daily"] = false,
     ["simpleui_reading_goals_show_monthly"] = false,
@@ -221,19 +260,20 @@ return {
     ["simpleui_settings_migrated_v8"] = true,
     ["simpleui_settings_migrated_v9"] = true,
     ["simpleui_stale_books_v1"] = {
-        ["current_fp"] = "/mnt/us/documents/Manga/My Next Life as a Villainess - All Routes Lead to Doom!/0001_Chapter 1.cbz",
+        ["current_fp"] = "/mnt/us/documents/The Hero of Ages - Brandon Sanderson.epub",
         ["prefetched_data"] = {
-            ["/mnt/us/documents/Manga/My Next Life as a Villainess - All Routes Lead to Doom!/0001_Chapter 1.cbz"] = {
-                ["authors"] = "HIDAKA Nami, YAMAGUCHI Satoru",
-                ["doc_pages"] = 37,
-                ["partial_md5_checksum"] = "7b86d748c26889c7f988bb5fb1658c65",
-                ["percent"] = 0.27027027027027,
-                ["stat_pages"] = 37,
+            ["/mnt/us/documents/The Hero of Ages - Brandon Sanderson.epub"] = {
+                ["authors"] = "Brandon Sanderson",
+                ["doc_pages"] = 1089,
+                ["partial_md5_checksum"] = "c0e3547e5f3989dc74d177e810eef941",
+                ["percent"] = 0.28466483011938,
+                ["stat_pages"] = 1089,
                 ["summary"] = {
-                    ["modified"] = "2026-12-07",
+                    ["modified"] = "2026-12-06",
+                    ["rating"] = 5,
                     ["status"] = "reading",
                 },
-                ["title"] = "Chapter 1",
+                ["title"] = "The Hero of Ages",
             },
         },
         ["recent_fps"] = {},
@@ -242,6 +282,7 @@ return {
     ["simpleui_streak_freeze_last_total_secs"] = 3982,
     ["simpleui_streak_freeze_watermark"] = 2,
     ["simpleui_style_folder_type"] = "auto",
+    ["simpleui_style_progress_bar_type"] = "wavy",
     ["simpleui_style_wallpaper"] = "/mnt/us/koreader/settings/simpleui/sui_wallpapers/sui_05_misty_cat.jpg",
     ["simpleui_style_wallpaper_autorotate"] = false,
     ["simpleui_style_wallpaper_darken"] = 0,
