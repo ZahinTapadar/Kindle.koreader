@@ -66,10 +66,10 @@ return {
                 16,
             },
             line_style = {
-                "bold",
+                "regular",
             },
             lines = {
-                "[if:connected=yes]%wifi [/if]%time_12h",
+                "%time_12h",
             },
         },
         tl = {
