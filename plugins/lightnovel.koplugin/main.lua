@@ -81,20 +81,26 @@ local function httpGet(url)
         method = "GET",
         headers = {
             ["User-Agent"] = USER_AGENT,
-            ["Accept"] = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            ["Accept"] = "*/*",
             ["Referer"] = BASE_URL .. "/",
         },
         sink = ltn12.sink.table(response_body),
     }
     socketutil:reset_timeout()
-    if not ok then
-        return nil, tostring(code)
+    if ok and tonumber(code) == 200 then
+        return table.concat(response_body), nil
     end
-    local status = tonumber(code)
-    if status ~= 200 then
-        return nil, string.format("HTTP %s", tostring(code))
+    -- Fallback to curl if luasec hits Cloudflare TLS fingerprint (403)
+    local safe_url = url:gsub("'", "'\\''")
+    local p = io.popen("curl -sL -A '" .. USER_AGENT .. "' -e '" .. BASE_URL .. "/' '" .. safe_url .. "'", "r")
+    if p then
+        local out = p:read("*a")
+        p:close()
+        if out and #out > 0 then
+            return out, nil
+        end
     end
-    return table.concat(response_body), nil
+    return nil, string.format("HTTP %s", tostring(code or ok))
 end
 
 local function extractBalancedDiv(html, start_pat)
