@@ -18,10 +18,11 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 │   │   ├── settings.lua     # Bookshelf plain theme + 2-page Fullscreen Modules & Cat stickers
 │   │   ├── micromodules/    # Custom artistic clocks & charts (Roman dial, Caveat typography, 7d/24h/35d)
 │   │   └── ornaments/       # Custom transparent PNG stickers synced to Bookshelf ornaments/
+│   ├── koreader/patches/    # KOReader runtime userpatches (`2-screensaver-transparent-only.lua`)
 │   ├── rakuyomi/settings.json # Rakuyomi cover grid view (`library_view_mode` & `search_view_mode`) + sources
-│   └── simpleui/            # Simple UI settings, Cat SVG icon pack (`stats_calendar` QS slot) & stats/synopsis patches
+│   └── simpleui/            # Simple UI settings, Cat icons, 1072x1448 wallpapers (`sui_wallpapers/`) & plugin patches
 ├── assets/
-│   └── screensavers/          # E-ink lockscreen wallpapers + alpha-transparent PNG overlays
+│   └── screensavers/          # PW3 (1072x1448) lockscreen covers + 4 transparent*.png overlays
 └── scripts/
     ├── sync-to-kindle.sh      # Sync plugins, configs & screensavers to /Volumes/Kindle/koreader
     └── sync-to-boox.sh        # Sync plugins to Android/Boox /sdcard/koreader via ADB
@@ -42,9 +43,10 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
   - Transparent top bar (right-aligned **Wi-Fi** + **Battery**) and borderless `"bare"` transparent bottom bar with custom **Cat** SVG icons (`configs/simpleui/sui_icons/packs/Cat/`): **Library**, **Home**, **Settings**, **Power**, plus **Reading Insights** (`stats_calendar`) in the Quick Settings bar.
   - Centered minimal Home layout: large **Clock + Date**, centered **Quote of the Day**, and cardless **Currently Reading** with cover, **Title**, **Author**, 4-line **Synopsis** (`configs/simpleui/plugin_patches/module_currently.lua`), inline `%` progress bar (`with_pct`), and compact stats (`days · time read · time left`).
   - **Reading Insights Charts (`configs/simpleui/plugin_patches/sui_stats_windows.lua`)**: 3 chart-rich pages featuring Today summary cards + 7-Day Daily Reading Bar Chart + compact Streak milestones (Page 1), Period pills + 35-Day Heatmap Calendar + 24h Hourly Reading Rhythm histogram (Page 2), and All-Time Ribbon + Framed 12-Month Bar Chart + Top Books leaderboard (Page 3).
-  - Wallpaper lightening tuned (`40%`) over `sui_05_misty_cat.jpg` (plus 7 additional wallpapers synced to `assets/screensavers/`).
-- **Transparent Overlay & Screensavers (`assets/screensavers/`)**:
-  - Includes alpha-transparent PNG cutouts (`transparent.png`, `transparent2.png`, `transparent3.png`, `transparent4.png`) paired with `screensaver_img_background = "none"` in `settings.reader.lua` so the overlay floats over your current page or Simple UI screen.
+  - Wallpaper lightening tuned (`40%`) over `sui_05_misty_cat.jpg` (plus 7 additional Simple UI wallpapers formatted to `1072 × 1448` in `configs/simpleui/sui_wallpapers/`, kept separate from lockscreen covers).
+- **Transparent Overlays & Screensavers (`assets/screensavers/` → `settings/screensavers/`)**:
+  - 21 full-bleed PW3 (`1072 × 1448`) opaque lockscreen covers plus the 4 explicit alpha-transparent cutouts (`transparent.png`, `transparent2.png`, `transparent3.png`, `transparent4.png`).
+  - `configs/koreader/patches/2-screensaver-transparent-only.lua` applies `screensaver_background = "none"` **only** to `transparent*.png` overlays while clearing the screen cleanly (`"white"`) behind all normal covers and book covers.
 - **Rakuyomi (`configs/rakuyomi/settings.json`)**:
   - Enables `"library_view_mode": "grid"` and `"search_view_mode": "grid"` so manga search/library results show cover thumbnails.
 - **Bookshelf (`configs/bookshelf/settings.lua` & `configs/bookshelf/micromodules/`)**:
