@@ -14,9 +14,11 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 │   ├── annas.koplugin/        # Anna's Archive plugin (namespaced to `annas_zlibrary` to coexist with zlibrary.koplugin)
 │   └── zlibrary.koplugin/     # Official Z-Library plugin (v1.0.65)
 ├── configs/
-│   ├── bookshelf/settings.lua # Bookshelf plain theme + Fullscreen Stats Modules dashboard
+│   ├── bookshelf/
+│   │   ├── settings.lua     # Bookshelf plain theme + 2-page Fullscreen Modules & Cat stickers
+│   │   └── micromodules/    # Custom artistic clocks & charts (Roman dial, Caveat typography, 7d/24h/35d)
 │   ├── rakuyomi/settings.json # Rakuyomi cover grid view (`library_view_mode` & `search_view_mode`) + sources
-│   └── simpleui/sui_settings.lua # Simple UI modern framed dock, card frames, & Stats tab
+│   └── simpleui/            # Simple UI settings, Cat SVG icon pack (`stats_calendar` QS slot) & stats/synopsis patches
 ├── assets/
 │   └── screensavers/          # E-ink lockscreen wallpapers + alpha-transparent PNG overlays
 └── scripts/
@@ -36,16 +38,17 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 ## UI Configurations & Screensavers
 
 - **Simple UI (`configs/simpleui/sui_settings.lua`)**:
-  - Transparent top bar (right-aligned **Wi-Fi** + **Battery**) and borderless `"bare"` transparent bottom bar with custom **Cat** SVG icons (`configs/simpleui/sui_icons/packs/Cat/`): **Library**, **Home**, **Settings**, and **Power**.
-  - Centered minimal Home layout: large **Clock + Date**, centered **Quote of the Day**, and cardless **Currently Reading** with cover, **Title**, **Author**, 4-line **Synopsis** (`configs/simpleui/plugin_patches/`), inline `%` progress bar (`with_pct`), and compact stats (`days · time read · time left`).
+  - Transparent top bar (right-aligned **Wi-Fi** + **Battery**) and borderless `"bare"` transparent bottom bar with custom **Cat** SVG icons (`configs/simpleui/sui_icons/packs/Cat/`): **Library**, **Home**, **Settings**, **Power**, plus **Reading Insights** (`stats_calendar`) in the Quick Settings bar.
+  - Centered minimal Home layout: large **Clock + Date**, centered **Quote of the Day**, and cardless **Currently Reading** with cover, **Title**, **Author**, 4-line **Synopsis** (`configs/simpleui/plugin_patches/module_currently.lua`), inline `%` progress bar (`with_pct`), and compact stats (`days · time read · time left`).
+  - **Reading Insights Charts (`configs/simpleui/plugin_patches/sui_stats_windows.lua`)**: 3 chart-rich pages featuring Today summary cards + 7-Day Daily Reading Bar Chart + compact Streak milestones (Page 1), Period pills + 35-Day Heatmap Calendar + 24h Hourly Reading Rhythm histogram (Page 2), and All-Time Ribbon + Framed 12-Month Bar Chart + Top Books leaderboard (Page 3).
   - Wallpaper lightening tuned (`40%`) over `sui_05_misty_cat.jpg` (plus 7 additional wallpapers synced to `assets/screensavers/`).
 - **Transparent Overlay & Screensavers (`assets/screensavers/`)**:
   - Includes alpha-transparent PNG cutouts (`transparent.png`, `transparent2.png`, `transparent3.png`, `transparent4.png`) paired with `screensaver_img_background = "none"` in `settings.reader.lua` so the overlay floats over your current page or Simple UI screen.
 - **Rakuyomi (`configs/rakuyomi/settings.json`)**:
   - Enables `"library_view_mode": "grid"` and `"search_view_mode": "grid"` so manga search/library results show cover thumbnails.
-- **Bookshelf (`configs/bookshelf/settings.lua`)**:
+- **Bookshelf (`configs/bookshelf/settings.lua` & `configs/bookshelf/micromodules/`)**:
   - Minimal `"plain"` theme across shelf tabs.
-  - Fullscreen Modules Dashboard (`analogue_clock`, `reading_stats`, `reading_streak`, `reading_goal`) accessible from the top-bar Modules icon, plus **Reading calendar** in the Start Menu.
+  - 2-Page Fullscreen Modules Dashboard (`Page 1`: pasted Cat stickers, `reading_streak`, `Module shelf`, `reading_goal`; `Page 2`: `roman_clock`, `artistic_clock`, `weekly_chart`, `reading_heatmap`, `hourly_rhythm`, and teacup `cat_06.png`), all discoverable via `+ Add` in the grid editor.
 
 ## Syncing to Devices
 
