@@ -16,7 +16,8 @@ A modular, version-controlled setup for **KOReader** on Kindle, including custom
 ├── configs/
 │   ├── bookshelf/
 │   │   ├── settings.lua     # Bookshelf plain theme + 2-page Fullscreen Modules & Cat stickers
-│   │   └── micromodules/    # Custom artistic clocks & charts (Roman dial, Caveat typography, 7d/24h/35d)
+│   │   ├── micromodules/    # Custom artistic clocks & charts (Roman dial, Caveat typography, 7d/24h/35d)
+│   │   └── ornaments/       # Custom transparent PNG stickers synced to Bookshelf ornaments/
 │   ├── rakuyomi/settings.json # Rakuyomi cover grid view (`library_view_mode` & `search_view_mode`) + sources
 │   └── simpleui/            # Simple UI settings, Cat SVG icon pack (`stats_calendar` QS slot) & stats/synopsis patches
 ├── assets/

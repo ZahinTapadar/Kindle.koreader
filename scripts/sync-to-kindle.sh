@@ -18,10 +18,13 @@ for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
 done
 
 echo "Syncing configs and screensavers to $KINDLE_KO/settings..."
-mkdir -p "$KINDLE_KO/settings/bookshelf/micromodules" "$KINDLE_KO/settings/simpleui/sui_wallpapers" "$KINDLE_KO/settings/simpleui/sui_icons"
+mkdir -p "$KINDLE_KO/settings/bookshelf/micromodules" "$KINDLE_KO/settings/bookshelf/ornaments" "$KINDLE_KO/settings/simpleui/sui_wallpapers" "$KINDLE_KO/settings/simpleui/sui_icons"
 cp "$REPO_ROOT/configs/bookshelf/settings.lua" "$KINDLE_KO/settings/bookshelf/settings.lua"
 if [[ -d "$REPO_ROOT/configs/bookshelf/micromodules" ]]; then
   rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/bookshelf/micromodules/" "$KINDLE_KO/settings/bookshelf/micromodules/"
+fi
+if [[ -d "$REPO_ROOT/configs/bookshelf/ornaments" ]]; then
+  rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/bookshelf/ornaments/" "$KINDLE_KO/settings/bookshelf/ornaments/"
 fi
 cp "$REPO_ROOT/configs/simpleui/sui_settings.lua" "$KINDLE_KO/settings/simpleui/sui_settings.lua"
 if [[ -d "$REPO_ROOT/configs/simpleui/sui_icons" ]]; then
