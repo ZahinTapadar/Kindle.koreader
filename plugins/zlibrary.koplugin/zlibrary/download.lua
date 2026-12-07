@@ -160,19 +160,59 @@ local function _safeMove(from, to)
     return false
 end
 
--- After a download the FileManager, if the reader is sitting in it, does not notice the new (or
--- moved) file on its own -- so a book saved into the folder on screen only appears after a manual
--- refresh, which reads as a failed download. Refresh the current folder for them. Deferred to the
--- next tick so it runs once the download dialog has closed and the FileManager is the view on
--- screen; guarded because FileManager.instance is nil whenever a book is open, in which case there
--- is nothing to refresh and KOReader re-reads the folder on its own when the reader is closed. The
--- require is lazy: FileManager pulls in much of the app and is only needed at this instant.
-local function _refreshFileManagerListing()
+local function _parseSeriesField(raw)
+    if type(raw) ~= "string" then return nil, nil end
+    local s = util.trim(util.htmlEntitiesToUtf8(raw))
+    if s == "" then return nil, nil end
+    local name, idx = s:match("^(.-)%s*[,%(]?%s*[#%s]*[Bb][Oo][Oo][Kk]%s+([%d%.]+)%s*%)?$")
+    if not name then
+        name, idx = s:match("^(.-)%s*#%s*([%d%.]+)%s*$")
+    end
+    name = util.trim(name or s)
+    if name == "" then return nil, nil end
+    return name, idx and tonumber(idx) or nil
+end
+
+-- Extract BookInfo immediately and notify FileManager, Bookshelf, and Simple UI so
+-- newly downloaded books appear right away (no 2-minute wait) and keep series metadata
+-- even when the EPUB OPF omitted calibre:series / belongs-to-collection tags.
+local function _indexAndRefreshLibrary(filepath, book, refresh_fm)
     UIManager:nextTick(function()
-        local FileManager = require("apps/filemanager/filemanager")
-        if FileManager.instance then
-            FileManager.instance:onRefresh()
-            UIManager:setDirty(FileManager.instance, "ui")
+        if filepath and util.fileExists(filepath) then
+            local ok_bim, BIM = pcall(require, "bookinfomanager")
+            if ok_bim and BIM then
+                pcall(function()
+                    BIM:extractBookInfo(filepath)
+                    local s_name, s_idx = _parseSeriesField(book and book.series)
+                    if s_name then
+                        local info = BIM:getBookInfo(filepath)
+                        if not info or not info.series or info.series == "" then
+                            local props = { series = s_name }
+                            if s_idx then props.series_index = s_idx end
+                            BIM:setBookInfoProperties(filepath, props)
+                        end
+                    end
+                end)
+            end
+        end
+
+        local Repo = package.loaded["lib/bookshelf_book_repository"]
+        if Repo then
+            if Repo.invalidateWalkCache then pcall(Repo.invalidateWalkCache) end
+            if Repo.invalidateBookCache then pcall(Repo.invalidateBookCache, "zlibrary-download") end
+        end
+
+        local ok_ev, Event = pcall(require, "ui/event")
+        if ok_ev and Event then
+            pcall(UIManager.broadcastEvent, UIManager, Event:new("BookMetadataChanged", "zlibrary"))
+        end
+
+        if refresh_fm then
+            local FileManager = require("apps/filemanager/filemanager")
+            if FileManager.instance then
+                FileManager.instance:onRefresh()
+                UIManager:setDirty(FileManager.instance, "ui")
+            end
         end
     end)
 end
@@ -399,6 +439,7 @@ function Download.run(self, book)
                     end
 
                     local final_filepath = fileInto(chosen_target)
+                    _indexAndRefreshLibrary(final_filepath, book, false)
 
                     if ReaderUI then
                         logger.dbg("Zlibrary:downloadBook - Cleaning up dialogs before opening reader")
@@ -411,7 +452,7 @@ function Download.run(self, book)
                 end,
                 function(should_turn_off_wifi, chosen_target)
                     -- "Close" still files the book: where it goes is independent of opening it now.
-                    fileInto(chosen_target)
+                    local final_filepath = fileInto(chosen_target)
                     if should_turn_off_wifi then
                         NetworkMgr:disableWifi(function()
                             logger.dbg("Zlibrary:downloadBook - Wi-Fi disabled after download as requested by user")
@@ -419,12 +460,7 @@ function Download.run(self, book)
                         logger.dbg("Zlibrary:downloadBook - Cleaning up dialogs cause wifi is turned off")
                         self.dialog_manager:closeAllDialogs()
                     end
-                    -- The reader stays where it was (typically the FileManager); show the new book
-                    -- without making them leave and re-enter the folder. This runs on both "Close"
-                    -- and the skip-the-prompt path (which calls this with no filing choice). The
-                    -- open path does not need it: opening the book replaces the FileManager, and
-                    -- KOReader re-reads the folder when the reader is closed.
-                    _refreshFileManagerListing()
+                    _indexAndRefreshLibrary(final_filepath, book, true)
                 end,
                 Config.getCategories()
             )
