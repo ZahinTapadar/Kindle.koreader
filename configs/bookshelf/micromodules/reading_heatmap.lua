@@ -211,7 +211,7 @@ return {
                     padding    = 0,
                     margin     = 0,
                     dimen      = Geom:new{ w = cell_sz, h = cell_sz },
-                    CenterContainer:new{ dimen = Geom:new{ w = inner_sz, h = inner_sz } },
+                    require("ui/widget/widget"):new{ dimen = Geom:new{ w = inner_sz, h = inner_sz } },
                 }
                 if d < 7 then row[#row + 1] = HorizontalSpan:new{ width = cell_gap } end
             end
@@ -233,7 +233,7 @@ return {
                 background = tones[lv],
                 radius     = 1,
                 padding    = 0, margin = 0,
-                CenterContainer:new{ dimen = Geom:new{ w = inner_leg, h = inner_leg } },
+                require("ui/widget/widget"):new{ dimen = Geom:new{ w = inner_leg, h = inner_leg } },
             }
             leg[#leg + 1] = HorizontalSpan:new{ width = math.max(2, sc(2)) }
         end

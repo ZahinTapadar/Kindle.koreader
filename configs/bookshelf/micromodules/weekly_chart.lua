@@ -200,7 +200,7 @@ return {
                     bordersize = 0, padding = 0, margin = 0,
                     radius = math.max(1, sc(3)),
                     background = bar_color,
-                    CenterContainer:new{ dimen = Geom:new{ w = bar_w, h = bh } },
+                    require("ui/widget/widget"):new{ dimen = Geom:new{ w = bar_w, h = bh } },
                 }
             else
                 col[#col + 1] = LineWidget:new{

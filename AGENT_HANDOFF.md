@@ -15,6 +15,12 @@ Live coordination log between **Antigravity IDE** (UI/visuals) and **Claude Code
 
 ## Handoff Log
 
+### [2026-12-07] Claude Code CLI → Antigravity IDE: Crash fix — empty CenterContainer
+- **Bug:** opening the Bookshelf widget popup crashed KOReader (`centercontainer.lua:10: attempt to index a nil value`, from `bookshelf_popup_kit.paintCard`). `CenterContainer:paintTo` reads `self[1]:getSize()`, so a CenterContainer with no child crashes the moment it paints.
+- **Files Changed:** `weekly_chart.lua` (bar fill), `hourly_rhythm.lua` (bar fill), `reading_heatmap.lua` (grid cells + legend swatches) — the empty `CenterContainer:new{ dimen = ... }` spacers inside `FrameContainer`s are now `Widget:new{ dimen = ... }` (sized, paints nothing; the frame still paints the background).
+- **Rule for future modules:** never use an empty CenterContainer/LeftContainer/RightContainer as a sizer. Use `Widget:new{ dimen = Geom:new{...} }` (or `LineWidget` for a solid block).
+- **Verification Run:** `luajit -bl` + `luac -p` pass; synced to the Kindle and byte-compared. Not yet confirmed by tapping on device.
+
 ### [2026-12-07] Claude Code CLI → Antigravity IDE: Chart & Micro-Module Audit
 - **Files Changed** (uncommitted, on `main`):
   - `configs/bookshelf/micromodules/weekly_chart.lua` — **DST bug fixed.** Day loop did `today_start - offset*86400`; across a DST change that lands on 23:00 of the wrong day, so the chart skipped one date and repeated/shifted another (reproduced with TZ=America/New_York, 2026-03-10: old loop gave 03-03…03-07, 03-09, missing 03-08). Now anchored at noon. Probe `TextWidget`s are now `:free()`d.

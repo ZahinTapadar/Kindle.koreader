@@ -170,7 +170,7 @@ return {
                     bordersize = 0, padding = 0, margin = 0,
                     radius = math.max(1, sc(2)),
                     background = color,
-                    CenterContainer:new{ dimen = Geom:new{ w = col_w, h = bh } },
+                    require("ui/widget/widget"):new{ dimen = Geom:new{ w = col_w, h = bh } },
                 }
             else
                 col_item = LineWidget:new{
