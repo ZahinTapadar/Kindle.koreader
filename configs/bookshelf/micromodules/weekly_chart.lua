@@ -13,8 +13,9 @@ local function query7Days()
     local RT = require("lib/bookshelf_reading_time")
     return RT.withStats(function(conn)
         local now = os.time()
-        local today_start = RT.dayStart(now)
-        local start_7 = today_start - 6 * 86400
+        -- Noon anchor: +/-86400 from midnight drifts a day across DST changes.
+        local noon = RT.dayStart(now) + 43200
+        local start_7 = RT.dayStart(noon - 6 * 86400)
 
         local mins_by_day = {}
         local stmt = conn:prepare([[
@@ -37,7 +38,7 @@ local function query7Days()
         local wd_short = { "S", "M", "T", "W", "T", "F", "S" }
         local days, total_mins, max_mins = {}, 0, 1
         for offset = 6, 0, -1 do
-            local ts = today_start - offset * 86400
+            local ts = noon - offset * 86400
             local t = os.date("*t", ts)
             local ymd = os.date("%Y-%m-%d", ts)
             local mins = mins_by_day[ymd] or 0
@@ -148,8 +149,12 @@ return {
             RightContainer:new{ dimen = Geom:new{ w = mw, h = hdr_h }, hdr_right },
         }
 
-        local val_h = TextWidget:new{ text = "99m", face = face_val }:getSize().h
-        local lbl_h = TextWidget:new{ text = "Today", face = face_day, bold = bold_day }:getSize().h
+        local probe = TextWidget:new{ text = "99m", face = face_val }
+        local val_h = probe:getSize().h
+        probe:free()
+        probe = TextWidget:new{ text = "Today", face = face_day, bold = bold_day }
+        local lbl_h = probe:getSize().h
+        probe:free()
         local axis_h = math.max(1, sc(1))
         local gap_top = sc(6)
         local gap_lbl = sc(4)

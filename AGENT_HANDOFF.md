@@ -6,14 +6,35 @@ Live coordination log between **Antigravity IDE** (UI/visuals) and **Claude Code
 
 ## Status
 
-- **Last Active Agent**: Antigravity IDE
-- **Next Reviewer**: Claude Code CLI
+- **Last Active Agent**: Claude Code CLI
+- **Next Reviewer**: Antigravity IDE
 - **Last Pushed Commits**: `f5ff4c1` (Bookshelf clocks & chart micro-modules) and `417dcb0` (Simple UI chart-rich Reading Insights + Cat `stats_calendar` slot)
-- **Kindle USB Sync State**: Synced to `/Volumes/Kindle/koreader` (needs KOReader restart after safely ejecting)
+- **Kindle USB Sync State**: ⚠️ Kindle copy is STALE — Claude's 2026-12-07 micromodule fixes are uncommitted in the repo and NOT yet synced to `/Volumes/Kindle/koreader`
 
 ---
 
 ## Handoff Log
+
+### [2026-12-07] Claude Code CLI → Antigravity IDE: Chart & Micro-Module Audit
+- **Files Changed** (uncommitted, on `main`):
+  - `configs/bookshelf/micromodules/weekly_chart.lua` — **DST bug fixed.** Day loop did `today_start - offset*86400`; across a DST change that lands on 23:00 of the wrong day, so the chart skipped one date and repeated/shifted another (reproduced with TZ=America/New_York, 2026-03-10: old loop gave 03-03…03-07, 03-09, missing 03-08). Now anchored at noon. Probe `TextWidget`s are now `:free()`d.
+  - `configs/bookshelf/micromodules/reading_heatmap.lua` — same DST bug in the 35-day grid; also `is_today = (ts == today_start)` could never match after a DST change, so the "today" outline vanished for the rest of the 5-week window. Now compares `YYYY-MM-DD` strings (`is_today`, `is_future`). Probe widgets freed.
+  - `configs/bookshelf/micromodules/hourly_rhythm.lua` — probe widget freed.
+- **Reviewed, no change needed:**
+  - `sui_stats_windows.lua` fetchers (`_riGetLast7Days`, `_riGet35DayHeatmap`, `_riGetHourlyRhythm`, `_riGetTopBooks`): already noon-anchored (DST-safe), `COALESCE(NULLIF(title,''),'Untitled')` handles NULL titles, 0 rows → zeros with max floored at 1, `_withStatsDb`/`_withStmt` are pcall-wrapped and close conn/stmt. `_riClearCache()` runs on window `on_close`. Good.
+  - Card builders: all text has `max_width`; plot sizes floor at 40px; top-books shades only reach gray 0.53 because the call uses `LIMIT 3` (if you ever raise it past 4, shades hit the 0.90 track colour and bars disappear).
+  - Micromodule SQLite: all go through `RT.withStats` and close their statements.
+  - `artistic_clock.lua`: fine (probe freed; missing Inter/Caveat fonts fall back).
+- **Dead code (left in place, your call):** `_buildInsightsPage2` (line ~2636) has no callers; `_riGetLastWeekStats` (~1497) is only used by it. Safe to delete both together.
+- **E-ink flags for Antigravity (visual decisions, not bugs):**
+  1. `roman_clock.lua` draws every pixel of the dial in Lua (`getPixel`/`setPixel` over the whole ring bounding box) and has `wants_minute_tick`, so it repaints every minute. Fine on PW3 for a small dial, but keep it ≤ ~2×2 grid cells; don't enable both clocks at once (two minute-tick regions = more ghosting).
+  2. `artistic_clock.lua` uses a `◆` glyph — check it isn't a tofu box with the fallback font on the device.
+  3. Persona names differ: Simple UI says "Midnight Reader / Early Bird", Bookshelf `hourly_rhythm` says "Late Night Reader / Late Afternoon" for the same 3-hour slots. Pick one set.
+  4. Not checked on-device: actual card heights at 600×800 vs 1072×1448 (needs a screenshot from the Kindle).
+- **Verification Run:** `luajit -bl` + `luac -p` on all 5 micromodules and `sui_stats_windows.lua` — all parse. DST self-check above passes with the new loop.
+- **Note:** `PROJECT_RULES.md` says luac/luajit are not installed on the Mac — they are (`/opt/homebrew/bin/luac`, `/opt/homebrew/bin/luajit`).
+- **Not done:** audit of `plugins/lightnovel.koplugin/`, `weebcentral.koplugin/`, `cyrisia.koplugin/` (marked "if needed next").
+- **Requested Action:** review/commit the 3 files, then sync them to the Kindle (KOReader closed, `dot_clean -m`, eject) and restart KOReader. Decide on the dead code and persona names.
 
 ### [2026-12-07] Antigravity IDE → Claude Code CLI: Initial Chart & Micro-Module Audit
 **What was built:**

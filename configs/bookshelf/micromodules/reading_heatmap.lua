@@ -13,10 +13,11 @@ local function queryHeatmap()
     local RT = require("lib/bookshelf_reading_time")
     return RT.withStats(function(conn)
         local now = os.time()
-        local today_start = RT.dayStart(now)
-        local cur_week_mon = RT.weekStart(now)
-        -- 5 weeks: start 4 Mondays before cur_week_mon -> 35 days total
-        local grid_start = cur_week_mon - 28 * 86400
+        local today_ymd = os.date("%Y-%m-%d", now)
+        -- 5 weeks: start 4 Mondays before this week's Monday -> 35 days total.
+        -- Noon anchor: +/-86400 from midnight drifts a day across DST changes.
+        local grid_noon = RT.weekStart(now) + 43200 - 28 * 86400
+        local grid_start = RT.dayStart(grid_noon)
 
         local mins_by_day = {}
         local stmt = conn:prepare([[
@@ -38,9 +39,8 @@ local function queryHeatmap()
 
         local cells, active_days, total_mins = {}, 0, 0
         for i = 0, 34 do
-            local ts = grid_start + i * 86400
-            local ymd = os.date("%Y-%m-%d", ts)
-            local is_future = ts > today_start
+            local ymd = os.date("%Y-%m-%d", grid_noon + i * 86400)
+            local is_future = ymd > today_ymd
             local mins = is_future and 0 or (mins_by_day[ymd] or 0)
             if mins > 0 then
                 active_days = active_days + 1
@@ -53,7 +53,7 @@ local function queryHeatmap()
             elseif mins >= 1  then lvl = 1 end
             cells[#cells + 1] = {
                 lvl       = lvl,
-                is_today  = (ts == today_start),
+                is_today  = (ymd == today_ymd),
                 is_future = is_future,
             }
         end
@@ -154,8 +154,12 @@ return {
             RightContainer:new{ dimen = Geom:new{ w = mw, h = hdr_h }, hdr_r },
         }
 
-        local wd_h = TextWidget:new{ text = "M", face = face_wd, bold = bold_wd }:getSize().h
-        local ftr_h = TextWidget:new{ text = "Less More", face = face_sub }:getSize().h
+        local probe = TextWidget:new{ text = "M", face = face_wd, bold = bold_wd }
+        local wd_h = probe:getSize().h
+        probe:free()
+        probe = TextWidget:new{ text = "Less More", face = face_sub }
+        local ftr_h = probe:getSize().h
+        probe:free()
         local gap_v = math.max(sc(3), 2)
 
         local cell_gap = math.max(sc(3), 2)

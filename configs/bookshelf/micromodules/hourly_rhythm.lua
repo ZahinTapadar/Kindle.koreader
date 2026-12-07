@@ -140,7 +140,9 @@ return {
             fgcolor   = Kit.COLOR_PRIMARY,
             max_width = mw,
         }
-        local tick_h = TextWidget:new{ text = "12a", face = face_tick }:getSize().h
+        local probe = TextWidget:new{ text = "12a", face = face_tick }
+        local tick_h = probe:getSize().h
+        probe:free()
         local top_h = hdr:getSize().h + persona:getSize().h + sc(8)
         local bar_area_h
         if mh and mh > 0 then
