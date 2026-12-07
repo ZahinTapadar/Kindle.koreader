@@ -22,7 +22,9 @@ local ReaderUI = require("apps/reader/readerui")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local https = require("ssl.https")
+local http = require("socket.http")
 local lfs = require("libs/libkoreader-lfs")
+local logger = require("logger")
 local ltn12 = require("ltn12")
 local rapidjson = require("rapidjson")
 local socketutil = require("socketutil")
@@ -73,10 +75,30 @@ local function htmlUnescape(str)
         :gsub("&nbsp;", " "))
 end
 
-local function httpGet(url)
+local function httpGet(url, block_timeout, total_timeout)
     local response_body = {}
-    socketutil:set_timeout(15, 60)
-    local ok, code = https.request{
+    socketutil:set_timeout(block_timeout or 10, total_timeout or 30)
+    local req = {
+        url = url,
+        method = "GET",
+        redirect = true,
+        headers = {
+            ["User-Agent"] = USER_AGENT,
+            ["Accept"] = "*/*",
+            ["Referer"] = BASE_URL .. "/",
+        },
+        sink = socketutil.table_sink(response_body),
+    }
+    local ok, code = http.request(req)
+    socketutil:reset_timeout()
+    if ok and tonumber(code) == 200 then
+        return table.concat(response_body), nil
+    end
+
+    -- Fallback directly to ssl.https in case socket.http wrapper returned redirect/error
+    response_body = {}
+    socketutil:set_timeout(block_timeout or 10, total_timeout or 30)
+    local ok2, code2 = https.request{
         url = url,
         method = "GET",
         headers = {
@@ -87,12 +109,18 @@ local function httpGet(url)
         sink = ltn12.sink.table(response_body),
     }
     socketutil:reset_timeout()
-    if ok and tonumber(code) == 200 then
+    if ok2 and tonumber(code2) == 200 then
         return table.concat(response_body), nil
     end
-    -- Fallback to curl if luasec hits Cloudflare TLS fingerprint (403)
+
+    -- Fallback directly to curl in case Cloudflare rejects LuaSec TLS fingerprint (403)
+    local timeout_sec = math.max(5, tonumber(total_timeout) or 15)
     local safe_url = url:gsub("'", "'\\''")
-    local p = io.popen("curl -sL -A '" .. USER_AGENT .. "' -e '" .. BASE_URL .. "/' '" .. safe_url .. "'", "r")
+    local safe_ua = USER_AGENT:gsub("'", "'\\''")
+    local p = io.popen(string.format(
+        "curl -sL --max-time %d -A '%s' -e '%s/' '%s' 2>/dev/null",
+        timeout_sec, safe_ua, BASE_URL, safe_url
+    ), "r")
     if p then
         local out = p:read("*a")
         p:close()
@@ -100,7 +128,18 @@ local function httpGet(url)
             return out, nil
         end
     end
-    return nil, string.format("HTTP %s", tostring(code or ok))
+
+    logger.warn("LightNovel:httpGet failed for", url, "http:", tostring(code or ok), "https:", tostring(code2 or ok2))
+    return nil, string.format("HTTP %s", tostring(code or code2 or ok))
+end
+
+local function isValidImage(data)
+    if type(data) ~= "string" or #data < 16 then return false end
+    -- WebP (RIFF....WEBP), JPEG (FF D8 FF), PNG (89 50 4E 47)
+    if data:sub(1, 4) == "RIFF" and data:sub(9, 12) == "WEBP" then return true end
+    if data:byte(1) == 0xFF and data:byte(2) == 0xD8 and data:byte(3) == 0xFF then return true end
+    if data:byte(1) == 0x89 and data:sub(2, 4) == "PNG" then return true end
+    return false
 end
 
 local function extractBalancedDiv(html, start_pat)
@@ -135,6 +174,7 @@ local function parseNovelCards(html)
         if not seen[slug] then
             seen[slug] = true
             local cover_url = inner:match('<img[^>]+src="([^"]+)"')
+            if cover_url then cover_url = htmlUnescape(cover_url) end
             local title = inner:match('<img[^>]+alt="([^"]+)"')
                 or inner:match('<h[234][^>]*>(.-)</h[234]>')
                 or slug
@@ -335,17 +375,22 @@ function LightNovel:fetchCover(slug, cover_url)
     if existing then return existing end
 
     if not cover_url or cover_url == "" then
-        local html = httpGet(BASE_URL .. "/novel/" .. slug)
+        local html = httpGet(BASE_URL .. "/novel/" .. slug, 4, 8)
         if html then
             cover_url = html:match('<meta[^>]+property="og:image"[^>]+content="([^"]+)"')
         end
     end
     if not cover_url or cover_url == "" then
+        logger.warn("LightNovel:fetchCover - no cover URL for", slug)
         return nil
     end
+    cover_url = htmlUnescape(cover_url)
+    if cover_url:sub(1, 1) == "/" then
+        cover_url = BASE_URL .. cover_url
+    end
 
-    local body = httpGet(cover_url)
-    if body and #body > 100 then
+    local body, err = httpGet(cover_url, 4, 8)
+    if body and isValidImage(body) then
         local path = self:getCoverCachePath(slug)
         local tmp = path .. ".part"
         local f = io.open(tmp, "wb")
@@ -355,6 +400,8 @@ function LightNovel:fetchCover(slug, cover_url)
             os.rename(tmp, path)
             return path
         end
+    else
+        logger.warn("LightNovel:fetchCover - invalid or failed image for", slug, cover_url, tostring(err))
     end
     return nil
 end
