@@ -1,0 +1,12 @@
+{
+  "source_lists": [
+    {
+      "url": "https://aidoku-community.github.io/sources/index.min.json",
+      "type": "aidoku"
+    }
+  ],
+  "languages": [
+    "en"
+  ],
+  "storage_size_limit": "2 GB"
+}
