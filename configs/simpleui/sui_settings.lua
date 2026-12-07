@@ -163,7 +163,7 @@ return {
     ["simpleui_qs_bar_warmth"] = false,
     ["simpleui_quote_deck_count"] = 99,
     ["simpleui_quote_deck_order"] = "6,76,78,95,72,71,18,83,49,22,93,31,36,47,45,54,19,43,67,3,62,97,77,86,37,60,17,27,99,9,10,96,48,81,87,28,75,1,42,26,29,33,66,13,51,40,24,34,25,56,90,7,84,65,38,98,64,21,88,20,92,74,12,53,70,80,4,57,2,41,59,89,44,16,50,14,35,94,46,55,91,30,23,82,15,61,85,5,11,52,39,68,32,63,8,73,58,69,79",
-    ["simpleui_quote_deck_pos"] = 8,
+    ["simpleui_quote_deck_pos"] = 14,
     ["simpleui_reading_goals_show_annual"] = true,
     ["simpleui_reading_goals_show_daily"] = false,
     ["simpleui_reading_goals_show_monthly"] = false,

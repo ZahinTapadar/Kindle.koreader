@@ -9,18 +9,6 @@ return {
     ["fullscreen_module_items"] = {
         [1] = {
             ["at"] = {
-                ["col"] = 5,
-                ["h"] = 3,
-                ["page"] = 1,
-                ["row"] = 1,
-                ["w"] = 2,
-            },
-            ["id"] = "hm_streak",
-            ["module"] = "reading_streak",
-            ["type"] = "module",
-        },
-        [2] = {
-            ["at"] = {
                 ["col"] = 1,
                 ["h"] = 2,
                 ["page"] = 1,
@@ -31,7 +19,7 @@ return {
             ["module"] = "reading_goal",
             ["type"] = "module",
         },
-        [3] = {
+        [2] = {
             ["at"] = {
                 ["col"] = 6,
                 ["h"] = 2,
@@ -44,7 +32,7 @@ return {
             ["ornament"] = "Cats/cat_05.png",
             ["type"] = "module",
         },
-        [4] = {
+        [3] = {
             ["at"] = {
                 ["col"] = 1,
                 ["h"] = 3,
@@ -57,7 +45,7 @@ return {
             ["ornament"] = "Cats/cat_03.png",
             ["type"] = "module",
         },
-        [5] = {
+        [4] = {
             ["at"] = {
                 ["col"] = 1,
                 ["h"] = 2,
@@ -70,7 +58,7 @@ return {
             ["tab_id"] = "custom_1",
             ["type"] = "module",
         },
-        [6] = {
+        [5] = {
             ["at"] = {
                 ["col"] = 2,
                 ["h"] = 2,
@@ -83,7 +71,7 @@ return {
             ["ornament"] = "Cats/cat_04.png",
             ["type"] = "module",
         },
-        [7] = {
+        [6] = {
             ["at"] = {
                 ["col"] = 4,
                 ["h"] = 3,
@@ -96,7 +84,7 @@ return {
             ["ornament"] = "Cats/cat_02.png",
             ["type"] = "module",
         },
-        [8] = {
+        [7] = {
             ["at"] = {
                 ["col"] = 2,
                 ["h"] = 1,
@@ -109,7 +97,7 @@ return {
             ["ornament"] = "Cats/cat_01.png",
             ["type"] = "module",
         },
-        [9] = {
+        [8] = {
             ["at"] = {
                 ["col"] = 1,
                 ["h"] = 2,
@@ -121,7 +109,7 @@ return {
             ["module"] = "roman_clock",
             ["type"] = "module",
         },
-        [10] = {
+        [9] = {
             ["at"] = {
                 ["col"] = 3,
                 ["h"] = 2,
@@ -133,7 +121,7 @@ return {
             ["module"] = "hourly_rhythm",
             ["type"] = "module",
         },
-        [11] = {
+        [10] = {
             ["at"] = {
                 ["col"] = 6,
                 ["h"] = 2,
@@ -146,7 +134,7 @@ return {
             ["ornament"] = "Cats/cat_06.png",
             ["type"] = "module",
         },
-        [12] = {
+        [11] = {
             ["at"] = {
                 ["col"] = 1,
                 ["h"] = 2,
@@ -158,7 +146,7 @@ return {
             ["module"] = "weekly_chart",
             ["type"] = "module",
         },
-        [13] = {
+        [12] = {
             ["at"] = {
                 ["col"] = 1,
                 ["h"] = 3,
@@ -170,7 +158,7 @@ return {
             ["module"] = "reading_heatmap",
             ["type"] = "module",
         },
-        [14] = {
+        [13] = {
             ["at"] = {
                 ["col"] = 5,
                 ["h"] = 3,
@@ -183,7 +171,7 @@ return {
             ["type"] = "module",
         },
     },
-    ["fullscreen_module_next_id"] = 20,
+    ["fullscreen_module_next_id"] = 21,
     ["fullscreen_modules_seeded"] = true,
     ["group_label"] = "none",
     ["hero_module_items"] = {
