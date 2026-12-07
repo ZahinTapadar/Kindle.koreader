@@ -46,6 +46,7 @@ local ltn12 = require("ltn12")
 local socketutil = require("socketutil")
 local _ = require("gettext")
 
+local AsyncRunner = require("async_runner")
 local CbzBuilder = require("cbz_builder")
 local CoverMenu = require("cover_menu")
 
@@ -589,21 +590,28 @@ function WeebCentral:openChapter(info, ch)
     end
 
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = string.format(_("Downloading %s…"), ch.title) }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local filepath, err = self:downloadChapterCbz(info, ch)
-        UIManager:close(msg)
-
-        if not filepath then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to load chapter:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-        self:openFileInReader(info, filepath, ch.ch_id)
+        AsyncRunner.run{
+            name = "weebcentral_open_chapter",
+            message = string.format(_("Downloading %s…"), ch.title),
+            timeout = 60,
+            work = function()
+                return self:downloadChapterCbz(info, ch)
+            end,
+            on_done = function(ok, filepath, err)
+                if not ok then
+                    err = filepath
+                    filepath = nil
+                end
+                if not filepath then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to load chapter:\n") .. tostring(err),
+                        timeout = 4,
+                    })
+                    return
+                end
+                self:openFileInReader(info, filepath, ch.ch_id)
+            end,
+        }
     end)
 end
 
@@ -1004,8 +1012,19 @@ function WeebCentral:showChaptersMenu(info)
         }
     end
 
+    local downloaded_files = {}
+    local series_dir = self.download_root .. "/" .. sanitizeFilename(info.title or info.series_id)
+    if lfs.attributes(series_dir, "mode") == "directory" then
+        for entry in lfs.dir(series_dir) do
+            if entry ~= "." and entry ~= ".." then
+                downloaded_files[entry] = true
+            end
+        end
+    end
+
     for _i, ch in ipairs(info.chapters) do
-        local is_dl = self:isChapterDownloaded(info, ch)
+        local fname = string.format("%04d_%s.cbz", ch.idx or 0, sanitizeFilename(ch.title))
+        local is_dl = downloaded_files[fname] == true
         local prefix = is_dl and "✓ " or ""
         item_table[#item_table + 1] = {
             text = prefix .. ch.title,
@@ -1030,37 +1049,40 @@ end
 
 function WeebCentral:openSeries(series_id, slug, fallback_title)
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Loading series & chapters…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local series_url = string.format("%s/series/%s/%s", BASE_URL, series_id, slug or "series")
-        local html, err = httpGet(series_url)
-        if not html then
-            UIManager:close(msg)
-            UIManager:show(InfoMessage:new{ text = _("Failed to load series:\n") .. tostring(err), timeout = 4 })
-            return
-        end
-
-        local ch_html, cerr = httpGet(string.format("%s/series/%s/full-chapter-list", BASE_URL, series_id))
-        UIManager:close(msg)
-        if not ch_html then
-            UIManager:show(InfoMessage:new{ text = _("Failed to load chapters:\n") .. tostring(cerr), timeout = 4 })
-            return
-        end
-
-        local info = parseSeriesPage(series_id, slug, html)
-        if (info.title == slug or info.title == series_id) and fallback_title then
-            info.title = fallback_title
-        end
-        info.chapters = parseChapterList(ch_html)
-        if #info.chapters == 0 then
-            UIManager:show(InfoMessage:new{ text = _("No chapters found."), timeout = 3 })
-            return
-        end
-
-        self:addRecent(info)
-        self:showChaptersMenu(info)
+        AsyncRunner.run{
+            name = "weebcentral_open_series",
+            message = _("Loading series & chapters…"),
+            timeout = 40,
+            work = function()
+                local series_url = string.format("%s/series/%s/%s", BASE_URL, series_id, slug or "series")
+                local html, err = httpGet(series_url, 10, 25)
+                if not html then
+                    return nil, err
+                end
+                local ch_html, cerr = httpGet(string.format("%s/series/%s/full-chapter-list", BASE_URL, series_id), 10, 25)
+                if not ch_html then
+                    return nil, cerr
+                end
+                local info = parseSeriesPage(series_id, slug, html)
+                if (info.title == slug or info.title == series_id) and fallback_title then
+                    info.title = fallback_title
+                end
+                info.chapters = parseChapterList(ch_html)
+                return info, nil
+            end,
+            on_done = function(ok, info, err)
+                if not ok or not info then
+                    UIManager:show(InfoMessage:new{ text = _("Failed to load series:\n") .. tostring(err or info), timeout = 4 })
+                    return
+                end
+                if #info.chapters == 0 then
+                    UIManager:show(InfoMessage:new{ text = _("No chapters found."), timeout = 3 })
+                    return
+                end
+                self:addRecent(info)
+                self:showChaptersMenu(info)
+            end,
+        }
     end)
 end
 
@@ -1095,23 +1117,29 @@ end
 
 function WeebCentral:openFeed(title, path)
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = string.format(_("Loading %s…"), title) }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local html, err = httpGet(BASE_URL .. path)
-        UIManager:close(msg)
-        if not html then
-            UIManager:show(InfoMessage:new{ text = _("Failed to load feed:\n") .. tostring(err), timeout = 4 })
-            return
-        end
-
-        local cards = parseSearchCards(html)
-        if #cards == 0 then
-            UIManager:show(InfoMessage:new{ text = _("No titles found."), timeout = 3 })
-            return
-        end
-        self:openSeriesListMenu(title, cards)
+        AsyncRunner.run{
+            name = "weebcentral_feed",
+            message = string.format(_("Loading %s…"), title),
+            timeout = 35,
+            work = function()
+                local html, err = httpGet(BASE_URL .. path, 10, 25)
+                if not html then
+                    return nil, err
+                end
+                return parseSearchCards(html), nil
+            end,
+            on_done = function(ok, cards, err)
+                if not ok or not cards then
+                    UIManager:show(InfoMessage:new{ text = _("Failed to load feed:\n") .. tostring(err or cards), timeout = 4 })
+                    return
+                end
+                if #cards == 0 then
+                    UIManager:show(InfoMessage:new{ text = _("No titles found."), timeout = 3 })
+                    return
+                end
+                self:openSeriesListMenu(title, cards)
+            end,
+        }
     end)
 end
 
@@ -1137,24 +1165,29 @@ function WeebCentral:promptSearch()
                         if query == "" then return end
 
                         NetworkMgr:runWhenOnline(function()
-                            local msg = InfoMessage:new{ text = _("Searching WeebCentral…") }
-                            UIManager:show(msg)
-                            UIManager:forceRePaint()
-
-                            local html, err = httpGet(BASE_URL .. "/search/data?text=" .. urlEncode(query) .. "&display_mode=Full+Display")
-                            UIManager:close(msg)
-
-                            if not html then
-                                UIManager:show(InfoMessage:new{ text = _("Search failed:\n") .. tostring(err), timeout = 4 })
-                                return
-                            end
-
-                            local cards = parseSearchCards(html)
-                            if #cards == 0 then
-                                UIManager:show(InfoMessage:new{ text = _("No matching manga or manhwa found."), timeout = 3 })
-                                return
-                            end
-                            self:openSeriesListMenu(string.format(_("Results for \"%s\" (%d)"), query, #cards), cards)
+                            AsyncRunner.run{
+                                name = "weebcentral_search",
+                                message = _("Searching WeebCentral…"),
+                                timeout = 35,
+                                work = function()
+                                    local html, err = httpGet(BASE_URL .. "/search/data?text=" .. urlEncode(query) .. "&display_mode=Full+Display", 10, 25)
+                                    if not html then
+                                        return nil, err
+                                    end
+                                    return parseSearchCards(html), nil
+                                end,
+                                on_done = function(ok, cards, err)
+                                    if not ok or not cards then
+                                        UIManager:show(InfoMessage:new{ text = _("Search failed:\n") .. tostring(err or cards), timeout = 4 })
+                                        return
+                                    end
+                                    if #cards == 0 then
+                                        UIManager:show(InfoMessage:new{ text = _("No matching manga or manhwa found."), timeout = 3 })
+                                        return
+                                    end
+                                    self:openSeriesListMenu(string.format(_("Results for \"%s\" (%d)"), query, #cards), cards)
+                                end,
+                            }
                         end)
                     end,
                 },

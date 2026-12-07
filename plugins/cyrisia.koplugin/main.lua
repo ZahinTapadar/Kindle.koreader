@@ -31,6 +31,7 @@ local socketutil = require("socketutil")
 local util = require("util")
 local _ = require("gettext")
 
+local AsyncRunner = require("async_runner")
 local CoverMenu = require("cover_menu")
 local EpubBuilder = require("epub_builder")
 
@@ -275,6 +276,16 @@ function Cyrisia:getCoverLoader()
         fetchCover = function(series_name, first_file)
             return plugin:fetchCover(series_name, first_file)
         end,
+        onCoverMeta = function(series_name, discovered_file)
+            if discovered_file and discovered_file ~= "" then
+                local meta = plugin.settings:readSetting("series_meta") or {}
+                meta[series_name] = meta[series_name] or {}
+                if not meta[series_name].first_file then
+                    meta[series_name].first_file = discovered_file
+                    plugin.settings:saveSetting("series_meta", meta)
+                end
+            end
+        end,
     }
 end
 
@@ -282,6 +293,7 @@ function Cyrisia:fetchCover(series_name, first_file)
     local existing = self:getCachedCover(series_name)
     if existing then return existing end
 
+    local discovered_file = nil
     if not first_file then
         local meta = self.settings:readSetting("series_meta") or {}
         first_file = meta[series_name] and meta[series_name].first_file
@@ -294,6 +306,7 @@ function Cyrisia:fetchCover(series_name, first_file)
             local items = parseSeriesItems(body)
             if items[1] and items[1].file then
                 first_file = items[1].file
+                discovered_file = first_file
             end
         end
     end
@@ -312,7 +325,7 @@ function Cyrisia:fetchCover(series_name, first_file)
             f:write(img_data)
             f:close()
             os.rename(tmp, path)
-            return path
+            return { path = path, meta = discovered_file }
         end
     end
     return nil
@@ -493,28 +506,35 @@ function Cyrisia:openItem(series_name, item)
     end
 
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Downloading…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local filepath, err = self:downloadItem(series_name, item)
-        UIManager:close(msg)
-
-        if not filepath then
-            if err == "AUTH_REQUIRED" then
-                UIManager:show(InfoMessage:new{
-                    text = _("EPUB downloads require a Cyrisia login.\nUse 'Account / Login' in the Cyrisia menu first."),
-                    timeout = 5,
-                })
-            else
-                UIManager:show(InfoMessage:new{
-                    text = _("Failed to load:\n") .. tostring(err),
-                    timeout = 4,
-                })
-            end
-            return
-        end
-        self:openFileInReader(series_name, filepath, item.file)
+        AsyncRunner.run{
+            name = "cyrisia_open_item",
+            message = _("Downloading…"),
+            timeout = 45,
+            work = function()
+                return self:downloadItem(series_name, item)
+            end,
+            on_done = function(ok, filepath, err)
+                if not ok then
+                    err = filepath
+                    filepath = nil
+                end
+                if not filepath then
+                    if err == "AUTH_REQUIRED" then
+                        UIManager:show(InfoMessage:new{
+                            text = _("EPUB downloads require a Cyrisia login.\nUse 'Account / Login' in the Cyrisia menu first."),
+                            timeout = 5,
+                        })
+                    else
+                        UIManager:show(InfoMessage:new{
+                            text = _("Failed to load:\n") .. tostring(err),
+                            timeout = 4,
+                        })
+                    end
+                    return
+                end
+                self:openFileInReader(series_name, filepath, item.file)
+            end,
+        }
     end)
 end
 
@@ -822,8 +842,21 @@ function Cyrisia:showSeriesItemsMenu(series_name, items)
         end,
     }
 
+    local downloaded_files = {}
+    local series_dir = self.download_root .. "/" .. sanitizeFilename(series_name)
+    if lfs.attributes(series_dir, "mode") == "directory" then
+        for entry in lfs.dir(series_dir) do
+            if entry ~= "." and entry ~= ".." then
+                downloaded_files[entry] = true
+            end
+        end
+    end
+
     for _i, it in ipairs(items) do
-        local is_dl = self:isItemDownloaded(series_name, it)
+        local fname = (it.kind == "epub")
+            and sanitizeFilename(it.file)
+            or (sanitizeFilename((it.file or ""):gsub("%.txt$", "")) .. ".html")
+        local is_dl = downloaded_files[fname] == true
         local prefix = is_dl and "✓ " or ""
         local tag = (it.kind == "epub") and " [EPUB]" or ""
         item_table[#item_table + 1] = {
@@ -849,40 +882,45 @@ end
 
 function Cyrisia:openSeries(series_name)
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Loading series…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
+        AsyncRunner.run{
+            name = "cyrisia_open_series",
+            message = _("Loading series…"),
+            timeout = 35,
+            work = function()
+                local url = BASE_URL .. "/series/" .. urlEncode(series_name)
+                local code, err, _hdrs, body = httpRequest{ url = url, block_timeout = 10, total_timeout = 30 }
+                if not code or code ~= 200 then
+                    return nil, string.format("HTTP %s", tostring(code or err))
+                end
+                return parseSeriesItems(body), nil
+            end,
+            on_done = function(ok, items, err)
+                if not ok or not items then
+                    UIManager:show(InfoMessage:new{
+                        text = string.format(_("Failed to load series (%s)"), tostring(err or items)),
+                        timeout = 4,
+                    })
+                    return
+                end
+                if #items == 0 then
+                    UIManager:show(InfoMessage:new{
+                        text = _("No chapters or volumes found for this series."),
+                        timeout = 3,
+                    })
+                    return
+                end
 
-        local url = BASE_URL .. "/series/" .. urlEncode(series_name)
-        local code, err, _hdrs, body = httpRequest{ url = url }
-        UIManager:close(msg)
+                if items[1] and items[1].file then
+                    local meta = self.settings:readSetting("series_meta") or {}
+                    meta[series_name] = meta[series_name] or {}
+                    meta[series_name].first_file = items[1].file
+                    self.settings:saveSetting("series_meta", meta)
+                end
 
-        if not code or code ~= 200 then
-            UIManager:show(InfoMessage:new{
-                text = string.format(_("Failed to load series (HTTP %s)"), tostring(code or err)),
-                timeout = 4,
-            })
-            return
-        end
-
-        local items = parseSeriesItems(body)
-        if #items == 0 then
-            UIManager:show(InfoMessage:new{
-                text = _("No chapters or volumes found for this series."),
-                timeout = 3,
-            })
-            return
-        end
-
-        if items[1] and items[1].file then
-            local meta = self.settings:readSetting("series_meta") or {}
-            meta[series_name] = meta[series_name] or {}
-            meta[series_name].first_file = items[1].file
-            self.settings:saveSetting("series_meta", meta)
-        end
-
-        self:addRecentSeries(series_name)
-        self:showSeriesItemsMenu(series_name, items)
+                self:addRecentSeries(series_name)
+                self:showSeriesItemsMenu(series_name, items)
+            end,
+        }
     end)
 end
 
@@ -978,39 +1016,52 @@ function Cyrisia:promptSearch()
                         if query == "" then return end
 
                         NetworkMgr:runWhenOnline(function()
-                            local msg = InfoMessage:new{ text = _("Searching Cyrisia catalog…") }
-                            UIManager:show(msg)
-                            UIManager:forceRePaint()
-
-                            local titles, err = self:getTitles(false)
-                            UIManager:close(msg)
-
-                            if not titles then
-                                UIManager:show(InfoMessage:new{
-                                    text = _("Search failed:\n") .. tostring(err),
-                                    timeout = 4,
-                                })
-                                return
-                            end
-
-                            local matches = {}
-                            for _i, entry in ipairs(titles) do
-                                local name = type(entry) == "table" and entry[1] or entry
-                                if type(name) == "string" and name:lower():find(query, 1, true) then
-                                    matches[#matches + 1] = { series_name = name }
-                                    if #matches >= 100 then break end
+                            local function filterAndOpen(titles, err)
+                                if not titles then
+                                    UIManager:show(InfoMessage:new{
+                                        text = _("Search failed:\n") .. tostring(err),
+                                        timeout = 4,
+                                    })
+                                    return
                                 end
+                                local matches = {}
+                                for _i, entry in ipairs(titles) do
+                                    local name = type(entry) == "table" and entry[1] or entry
+                                    if type(name) == "string" and name:lower():find(query, 1, true) then
+                                        matches[#matches + 1] = { series_name = name }
+                                        if #matches >= 100 then break end
+                                    end
+                                end
+                                if #matches == 0 then
+                                    UIManager:show(InfoMessage:new{
+                                        text = _("No matching titles found."),
+                                        timeout = 3,
+                                    })
+                                    return
+                                end
+                                self:openSeriesListMenu(string.format(_("Results for \"%s\" (%d)"), query, #matches), matches)
                             end
 
-                            if #matches == 0 then
-                                UIManager:show(InfoMessage:new{
-                                    text = _("No matching titles found."),
-                                    timeout = 3,
-                                })
+                            if self.titles_cache then
+                                filterAndOpen(self.titles_cache, nil)
                                 return
                             end
-
-                            self:openSeriesListMenu(string.format(_("Results for \"%s\" (%d)"), query, #matches), matches)
+                            AsyncRunner.run{
+                                name = "cyrisia_titles",
+                                message = _("Searching Cyrisia catalog…"),
+                                timeout = 35,
+                                work = function()
+                                    return self:getTitles(false)
+                                end,
+                                on_done = function(ok, titles, err)
+                                    if not ok then
+                                        filterAndOpen(nil, titles)
+                                    else
+                                        self.titles_cache = titles
+                                        filterAndOpen(titles, nil)
+                                    end
+                                end,
+                            }
                         end)
                     end,
                 },
@@ -1023,28 +1074,34 @@ end
 
 function Cyrisia:openTrending()
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Loading trending series…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local data, err = httpGetJson(BASE_URL .. "/api/trending-month", self:getCookie())
-        UIManager:close(msg)
-
-        if not data or type(data.trending) ~= "table" then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to load trending:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-
-        local entries = {}
-        for _i, row in ipairs(data.trending) do
-            if row.series_name then
-                entries[#entries + 1] = { series_name = row.series_name }
-            end
-        end
-        self:openSeriesListMenu(_("Trending This Month"), entries)
+        AsyncRunner.run{
+            name = "cyrisia_trending",
+            message = _("Loading trending series…"),
+            timeout = 30,
+            work = function()
+                local data, err = httpGetJson(BASE_URL .. "/api/trending-month", self:getCookie())
+                if not data or type(data.trending) ~= "table" then
+                    return nil, err or "Invalid trending response"
+                end
+                local entries = {}
+                for _i, row in ipairs(data.trending) do
+                    if row.series_name then
+                        entries[#entries + 1] = { series_name = row.series_name }
+                    end
+                end
+                return entries, nil
+            end,
+            on_done = function(ok, entries, err)
+                if not ok or not entries then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to load trending:\n") .. tostring(err or entries),
+                        timeout = 4,
+                    })
+                    return
+                end
+                self:openSeriesListMenu(_("Trending This Month"), entries)
+            end,
+        }
     end)
 end
 

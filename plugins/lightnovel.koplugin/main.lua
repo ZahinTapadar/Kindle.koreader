@@ -31,6 +31,7 @@ local socketutil = require("socketutil")
 local util = require("util")
 local _ = require("gettext")
 
+local AsyncRunner = require("async_runner")
 local CoverMenu = require("cover_menu")
 local EpubBuilder = require("epub_builder")
 
@@ -555,21 +556,28 @@ function LightNovel:openChapter(info, ch)
     end
 
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Downloading chapter…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local filepath, err = self:downloadChapter(info, ch)
-        UIManager:close(msg)
-
-        if not filepath then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to load chapter:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-        self:openFileInReader(info, filepath, ch.ch_slug)
+        AsyncRunner.run{
+            name = "lightnovel_open_chapter",
+            message = _("Downloading chapter…"),
+            timeout = 40,
+            work = function()
+                return self:downloadChapter(info, ch)
+            end,
+            on_done = function(ok, filepath, err)
+                if not ok then
+                    err = filepath
+                    filepath = nil
+                end
+                if not filepath then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to load chapter:\n") .. tostring(err),
+                        timeout = 4,
+                    })
+                    return
+                end
+                self:openFileInReader(info, filepath, ch.ch_slug)
+            end,
+        }
     end)
 end
 
@@ -802,8 +810,19 @@ function LightNovel:showChaptersMenu(info)
         end,
     }
 
+    local downloaded_files = {}
+    local novel_dir = self.download_root .. "/" .. sanitizeFilename(info.slug)
+    if lfs.attributes(novel_dir, "mode") == "directory" then
+        for entry in lfs.dir(novel_dir) do
+            if entry ~= "." and entry ~= ".." then
+                downloaded_files[entry] = true
+            end
+        end
+    end
+
     for _i, ch in ipairs(info.chapters) do
-        local is_dl = self:isChapterDownloaded(info, ch)
+        local fname = string.format("%04d", ch.num or 0) .. "_" .. sanitizeFilename(ch.ch_slug) .. ".html"
+        local is_dl = downloaded_files[fname] == true
         local prefix = is_dl and "✓ " or ""
         item_table[#item_table + 1] = {
             text = prefix .. ch.title,
@@ -828,29 +847,33 @@ end
 
 function LightNovel:openNovel(slug)
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Loading novel…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local html, err = httpGet(BASE_URL .. "/novel/" .. slug)
-        UIManager:close(msg)
-
-        if not html then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to load novel:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-
-        local info = parseNovelPage(slug, html)
-        if #info.chapters == 0 then
-            UIManager:show(InfoMessage:new{ text = _("No chapters found."), timeout = 3 })
-            return
-        end
-
-        self:addRecent(info)
-        self:showChaptersMenu(info)
+        AsyncRunner.run{
+            name = "lightnovel_open_novel",
+            message = _("Loading novel…"),
+            timeout = 35,
+            work = function()
+                local html, err = httpGet(BASE_URL .. "/novel/" .. slug, 10, 30)
+                if not html then
+                    return nil, err
+                end
+                return parseNovelPage(slug, html), nil
+            end,
+            on_done = function(ok, info, err)
+                if not ok or not info then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to load novel:\n") .. tostring(err or info),
+                        timeout = 4,
+                    })
+                    return
+                end
+                if #info.chapters == 0 then
+                    UIManager:show(InfoMessage:new{ text = _("No chapters found."), timeout = 3 })
+                    return
+                end
+                self:addRecent(info)
+                self:showChaptersMenu(info)
+            end,
+        }
     end)
 end
 
@@ -905,24 +928,29 @@ function LightNovel:promptSearch()
                         if query == "" then return end
 
                         NetworkMgr:runWhenOnline(function()
-                            local msg = InfoMessage:new{ text = _("Searching LightNovel.to…") }
-                            UIManager:show(msg)
-                            UIManager:forceRePaint()
-
-                            local html, err = httpGet(BASE_URL .. "/novels?q=" .. urlEncode(query))
-                            UIManager:close(msg)
-
-                            if not html then
-                                UIManager:show(InfoMessage:new{ text = _("Search failed:\n") .. tostring(err), timeout = 4 })
-                                return
-                            end
-
-                            local cards = parseNovelCards(html)
-                            if #cards == 0 then
-                                UIManager:show(InfoMessage:new{ text = _("No matching novels found."), timeout = 3 })
-                                return
-                            end
-                            self:openNovelListMenu(string.format(_("Results for \"%s\" (%d)"), query, #cards), cards)
+                            AsyncRunner.run{
+                                name = "lightnovel_search",
+                                message = _("Searching LightNovel.to…"),
+                                timeout = 30,
+                                work = function()
+                                    local html, err = httpGet(BASE_URL .. "/novels?q=" .. urlEncode(query), 10, 25)
+                                    if not html then
+                                        return nil, err
+                                    end
+                                    return parseNovelCards(html), nil
+                                end,
+                                on_done = function(ok, cards, err)
+                                    if not ok or not cards then
+                                        UIManager:show(InfoMessage:new{ text = _("Search failed:\n") .. tostring(err or cards), timeout = 4 })
+                                        return
+                                    end
+                                    if #cards == 0 then
+                                        UIManager:show(InfoMessage:new{ text = _("No matching novels found."), timeout = 3 })
+                                        return
+                                    end
+                                    self:openNovelListMenu(string.format(_("Results for \"%s\" (%d)"), query, #cards), cards)
+                                end,
+                            }
                         end)
                     end,
                 },
@@ -935,24 +963,29 @@ end
 
 function LightNovel:openPopular()
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Loading LightNovel.to…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local html, err = httpGet(BASE_URL .. "/")
-        UIManager:close(msg)
-
-        if not html then
-            UIManager:show(InfoMessage:new{ text = _("Failed to load:\n") .. tostring(err), timeout = 4 })
-            return
-        end
-
-        local cards = parseNovelCards(html)
-        if #cards == 0 then
-            UIManager:show(InfoMessage:new{ text = _("No novels found on homepage."), timeout = 3 })
-            return
-        end
-        self:openNovelListMenu(_("Browse Popular / Home"), cards)
+        AsyncRunner.run{
+            name = "lightnovel_popular",
+            message = _("Loading LightNovel.to…"),
+            timeout = 30,
+            work = function()
+                local html, err = httpGet(BASE_URL .. "/", 10, 25)
+                if not html then
+                    return nil, err
+                end
+                return parseNovelCards(html), nil
+            end,
+            on_done = function(ok, cards, err)
+                if not ok or not cards then
+                    UIManager:show(InfoMessage:new{ text = _("Failed to load:\n") .. tostring(err or cards), timeout = 4 })
+                    return
+                end
+                if #cards == 0 then
+                    UIManager:show(InfoMessage:new{ text = _("No novels found on homepage."), timeout = 3 })
+                    return
+                end
+                self:openNovelListMenu(_("Browse Popular / Home"), cards)
+            end,
+        }
     end)
 end
 

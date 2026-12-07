@@ -25,6 +25,7 @@ local rapidjson = require("rapidjson")
 local socketutil = require("socketutil")
 local util = require("util")
 local _ = require("gettext")
+local AsyncRunner = require("async_runner")
 local EpubBuilder = require("epub_builder")
 
 local API_BASE = "https://api.wetriedtls.com"
@@ -224,21 +225,28 @@ function WeTriedTLS:openChapter(series_slug, series_title, ch)
     end
 
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Downloading chapter…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local filepath, err = self:downloadChapter(series_slug, series_title, ch)
-        UIManager:close(msg)
-
-        if not filepath then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to load chapter:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-        doOpen(filepath)
+        AsyncRunner.run{
+            name = "wetriedtls_open_chapter",
+            message = _("Downloading chapter…"),
+            timeout = 40,
+            work = function()
+                return self:downloadChapter(series_slug, series_title, ch)
+            end,
+            on_done = function(ok, filepath, err)
+                if not ok then
+                    err = filepath
+                    filepath = nil
+                end
+                if not filepath then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to load chapter:\n") .. tostring(err),
+                        timeout = 4,
+                    })
+                    return
+                end
+                doOpen(filepath)
+            end,
+        }
     end)
 end
 
@@ -503,8 +511,20 @@ function WeTriedTLS:showChaptersMenu(series_slug, series_title, chapters)
         end,
     }
 
+    local downloaded_files = {}
+    local series_dir = self.download_root .. "/" .. sanitizeFilename(series_slug)
+    if lfs.attributes(series_dir, "mode") == "directory" then
+        for entry in lfs.dir(series_dir) do
+            if entry ~= "." and entry ~= ".." then
+                downloaded_files[entry] = true
+            end
+        end
+    end
+
     for _i, ch in ipairs(chapters) do
-        local is_dl = self:isChapterDownloaded(series_slug, ch)
+        local idx_num = tonumber(ch.index) or 0
+        local fname = string.format("%04d", math.floor(idx_num)) .. "_" .. sanitizeFilename(ch.chapter_slug or ch.chapter_name or "chapter") .. ".html"
+        local is_dl = downloaded_files[fname] == true
         local title_part = (ch.chapter_title and ch.chapter_title ~= "") and (" — " .. ch.chapter_title) or ""
         local lock_part = ((tonumber(ch.price) or 0) > 0 or ch.public == false) and " [Locked]" or ""
         local prefix = is_dl and "✓ " or ""
@@ -534,28 +554,31 @@ end
 
 function WeTriedTLS:openSeries(series)
     NetworkMgr:runWhenOnline(function()
-        local msg = InfoMessage:new{ text = _("Fetching chapter list…") }
-        UIManager:show(msg)
-        UIManager:forceRePaint()
-
-        local chapters, err = self:fetchAllChapters(series.slug)
-        UIManager:close(msg)
-
-        if not chapters then
-            UIManager:show(InfoMessage:new{
-                text = _("Failed to fetch chapters:\n") .. tostring(err),
-                timeout = 4,
-            })
-            return
-        end
-        if #chapters == 0 then
-            UIManager:show(InfoMessage:new{
-                text = _("No chapters found for this series."),
-                timeout = 3,
-            })
-            return
-        end
-        self:showChaptersMenu(series.slug, series.title or series.slug, chapters)
+        AsyncRunner.run{
+            name = "wetriedtls_open_series",
+            message = _("Fetching chapter list…"),
+            timeout = 45,
+            work = function()
+                return self:fetchAllChapters(series.slug)
+            end,
+            on_done = function(ok, chapters, err)
+                if not ok or not chapters then
+                    UIManager:show(InfoMessage:new{
+                        text = _("Failed to fetch chapters:\n") .. tostring(err or chapters),
+                        timeout = 4,
+                    })
+                    return
+                end
+                if #chapters == 0 then
+                    UIManager:show(InfoMessage:new{
+                        text = _("No chapters found for this series."),
+                        timeout = 3,
+                    })
+                    return
+                end
+                self:showChaptersMenu(series.slug, series.title or series.slug, chapters)
+            end,
+        }
     end)
 end
 
