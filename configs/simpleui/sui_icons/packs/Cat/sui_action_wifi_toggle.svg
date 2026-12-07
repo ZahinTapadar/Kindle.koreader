@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Wi-Fi signal arcs above cat ears -->
+  <path d="M 11 15 A 18 18 0 0 1 37 15" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 15.5 19.5 A 12 12 0 0 1 32.5 19.5" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+  <!-- Kitty silhouette listening to Wi-Fi -->
+  <polygon points="14,27 12,18.5 20,24" fill="#000000"/>
+  <polygon points="34,27 36,18.5 28,24" fill="#000000"/>
+  <ellipse cx="24" cy="31" rx="11" ry="9.5" fill="#000000"/>
+  <circle cx="20" cy="30.2" r="1.6" fill="#ffffff"/>
+  <circle cx="28" cy="30.2" r="1.6" fill="#ffffff"/>
+  <polygon points="22.8,33 25.2,33 24,34.4" fill="#ffffff"/>
+  <line x1="9" y1="31.5" x2="15" y2="32" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="33" y1="32" x2="39" y2="31.5" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

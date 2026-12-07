@@ -519,7 +519,17 @@ function Cyrisia:openItem(series_name, item)
 end
 
 function Cyrisia:addSeriesToCollection(series_name, items)
-    if not ReadCollection.coll[series_name] then
+    if not ReadCollection.coll or not ReadCollection.coll_settings then
+        if ReadCollection._read then ReadCollection:_read() end
+        ReadCollection.coll = ReadCollection.coll or {}
+        ReadCollection.coll_settings = ReadCollection.coll_settings or {}
+    end
+    for k, _v in pairs(ReadCollection.coll) do
+        if not ReadCollection.coll_settings[k] then
+            ReadCollection.coll_settings[k] = { order = 1 }
+        end
+    end
+    if not ReadCollection.coll[series_name] or not ReadCollection.coll_settings[series_name] then
         ReadCollection:addCollection(series_name)
     end
     local added = 0

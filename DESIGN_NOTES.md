@@ -28,17 +28,15 @@ Maintained primarily by **Antigravity IDE** before UI edits and updated after vi
   2. Quote of the Day (centered, `90%` gap)
   3. Currently Reading (`thumb_scale = 120`, Title + Author + 4-line Synopsis from `module_currently.lua` + inline `%` bar `with_pct` + `days · time read · time left`)
 - **Bottom Bar**: `"bare"` transparent dock (`125%` icon scale), **Cat** SVGs (`48 × 48` `#000000` silhouettes, crisp `#ffffff` eye/nose cutouts): `Library`, `Home`, `Settings`, `Power`.
-- **Quick Settings**: Slot 1 = `stats_calendar` (curious cat + rising bar chart icon `sui_action_stats_calendar.svg`).
+- **Quick Settings**: **Cat** SVG pack (`stats_calendar`, `wifi_toggle`, `bookmark_browser`, `frontlight`, `night_mode`) + built-in Pixel Cat critter (`suey` tuxedo cat with `cat_pot`, `book_stack`, and `coffee` decor).
 
-### Simple UI Reading Insights (`sui_stats_windows.lua`, `0.75 * screen_h` modal)
-- **Page 1**: Today's Summary hero cards + **7-Day Tempo** column chart (`Mon–Sun`, Today emphasized) + **Day / Week Streak** dual cards.
-- **Page 2**: **This Week / This Month** dual summary cards + **35-Day Heatmap Calendar** (`5 × 7` Mon–Sun with `Less … More` swatches & today outline) + **24-Hour Reading Rhythm** 8-bucket histogram + persona badge.
-- **Page 3**: **All-Time** compact 3-column ribbon + interactive `< Year >` / `Hours|Days` toggle + framed **12-Month** chart (`Jan–Jun` / `Jul–Dec`) + **Top 3 Books** horizontal leaderboard bars.
+### Simple UI 3.1.1 Reading Insights (`engines/sui_stats_charts.lua` & `screens/insights/sui_insights_frames.lua`)
+- **Hand-Drawn Ink Polish (Zero Timers / E-Ink Safe)**: Daily-seeded subtle wobbly chart baselines (`paintWigglyBaseline`), paw-print daily status indicators (`weekDots`), delicate echo curve on primary line charts (`lines`), cat-eared today cell outline (`heatmap`), inward stitched stamp card frames (`outline`), and 4-point diamond starburst highlights (`✦`).
 
 ### Bookshelf Fullscreen Modules (`configs/bookshelf/`)
 - **6 × 7 Grid**:
   - **Page 1**: Pasted Cat stickers (`cat_01..05.png`) + `reading_streak` + `Module shelf` + `reading_goal`.
-  - **Page 2**: `roman_clock` (`2×2`), `hourly_rhythm` (`3×2`), `Cats/cat_06.png` (`1×2`), `weekly_chart` (`6×2`), `reading_heatmap` (`4×3`), `artistic_clock` (`2×3` using `Caveat-Regular` + `Inter-ExtraBold`).
+  - **Page 2**: `roman_clock` (`2×2`, kitty-ear bezel + wobbly outer ring + paw hub + `LocalDate.fitted`), `hourly_rhythm` (`3×2`, Cat Personas + wiggly baseline), `Cats/cat_06.png` (`1×2`), `weekly_chart` (`6×2`, `"7-DAY PAW TEMPO"` + wiggly baseline), `reading_heatmap` (`4×3`, `"35-DAY PAW MATRIX"`), `artistic_clock` (`2×3`, `Caveat-Regular` + `Inter-ExtraBold` + kitty silhouette divider + `LocalDate.fitted`).
 
 ---
 

@@ -252,7 +252,7 @@ function WeTriedTLS:fetchAllChapters(series_slug)
             return nil, err
         end
         if type(data.data) == "table" then
-            for _, ch in ipairs(data.data) do
+            for _i, ch in ipairs(data.data) do
                 chapters[#chapters + 1] = ch
             end
         end
@@ -463,7 +463,7 @@ function WeTriedTLS:showChaptersMenu(series_slug, series_title, chapters)
     local last_slug = last_map[series_slug]
     local resume_ch = chapters[1]
     if last_slug then
-        for _, ch in ipairs(chapters) do
+        for _i, ch in ipairs(chapters) do
             if ch.chapter_slug == last_slug then
                 resume_ch = ch
                 break
@@ -503,7 +503,7 @@ function WeTriedTLS:showChaptersMenu(series_slug, series_title, chapters)
         end,
     }
 
-    for _, ch in ipairs(chapters) do
+    for _i, ch in ipairs(chapters) do
         local is_dl = self:isChapterDownloaded(series_slug, ch)
         local title_part = (ch.chapter_title and ch.chapter_title ~= "") and (" — " .. ch.chapter_title) or ""
         local lock_part = ((tonumber(ch.price) or 0) > 0 or ch.public == false) and " [Locked]" or ""
@@ -595,7 +595,7 @@ function WeTriedTLS:promptAddSeries()
                                 return
                             end
                             local list = self.settings:readSetting("series_list") or {}
-                            for _, s in ipairs(list) do
+                            for _i, s in ipairs(list) do
                                 if s.slug == data.series_slug then
                                     self:openSeriesMenu()
                                     return
@@ -621,7 +621,7 @@ end
 function WeTriedTLS:openSeriesMenu()
     local list = self.settings:readSetting("series_list") or DEFAULT_SERIES
     local item_table = {}
-    for _, s in ipairs(list) do
+    for _i, s in ipairs(list) do
         item_table[#item_table + 1] = {
             text = s.title or s.slug,
             callback = function()

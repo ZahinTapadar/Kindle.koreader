@@ -131,7 +131,7 @@ return {
         local face_day, bold_day = Kit.face(11, ctx.scale, { bold = true })
 
         local hdr_left = TextWidget:new{
-            text    = _("7-DAY ACTIVITY"),
+            text    = _("7-DAY PAW TEMPO"),
             face    = face_hdr,
             bold    = bold_hdr,
             fgcolor = Kit.COLOR_MUTED,
@@ -180,8 +180,11 @@ return {
             local bh = math.floor(ratio * plot_h + 0.5)
             if bh == 0 and d.mins > 0 then bh = math.max(2, sc(3)) end
 
+            local Blitbuffer = require("ffi/blitbuffer")
+            local Widget = require("ui/widget/widget")
             local bar_color = d.is_today and Kit.COLOR_PRIMARY or Kit.COLOR_MUTED
-            local val_str = d.mins > 0 and (d.mins >= 60 and string.format("%.1fh", d.mins / 60) or (d.mins .. "m")) or ""
+            local raw_val = d.mins > 0 and (d.mins >= 60 and string.format("%.1fh", d.mins / 60) or (d.mins .. "m")) or ""
+            local val_str = (d.is_today and d.mins > 0) and ("* " .. raw_val) or raw_val
 
             local col = VerticalGroup:new{
                 align = "center",
@@ -196,11 +199,14 @@ return {
                 },
             }
             if bh > 0 then
+                -- Hand-drawn sketchy bar with subtle daily ink outline on Today
                 col[#col + 1] = FrameContainer:new{
-                    bordersize = 0, padding = 0, margin = 0,
-                    radius = math.max(1, sc(3)),
+                    bordersize = d.is_today and math.max(1, sc(1.5)) or 0,
+                    color      = Kit.COLOR_PRIMARY,
+                    padding    = 0, margin = 0,
+                    radius     = math.max(2, sc(4)),
                     background = bar_color,
-                    require("ui/widget/widget"):new{ dimen = Geom:new{ w = bar_w, h = bh } },
+                    Widget:new{ dimen = Geom:new{ w = math.max(4, bar_w - (d.is_today and 2 or 0)), h = math.max(2, bh - (d.is_today and 2 or 0)) } },
                 }
             else
                 col[#col + 1] = LineWidget:new{
@@ -229,10 +235,35 @@ return {
             end
         end
 
-        local baseline = LineWidget:new{
-            dimen      = Geom:new{ w = bars_total_w, h = axis_h },
-            background = Kit.COLOR_MUTED,
-        }
+        -- Hand-drawn wiggly ink baseline (daily deterministic wave, zero e-ink ghosting)
+        local Blitbuffer = require("ffi/blitbuffer")
+        local Widget     = require("ui/widget/widget")
+        local base_h     = math.max(4, axis_h + sc(3))
+        local day_seed   = (tonumber(os.date("%Y%m%d")) or 1) % 79
+        local base_ink   = 115
+        pcall(function() if Kit.COLOR_MUTED then base_ink = Kit.COLOR_MUTED:getColor8().a end end)
+        local baseline = Widget:extend{}
+        function baseline:init() self.dimen = Geom:new{ w = bars_total_w, h = base_h } end
+        function baseline:getSize() return Geom:new{ w = bars_total_w, h = base_h } end
+        function baseline:paintTo(bb, bx, by)
+            self.dimen = Geom:new{ x = bx, y = by, w = bars_total_w, h = base_h }
+            local mid_y = by + base_h / 2
+            local amp = math.max(0.7, base_h * 0.22)
+            local x0, y0, x1b, y1b = bx, by, bx + bars_total_w - 1, by + base_h - 1
+            for px = math.floor(bx), math.floor(bx + bars_total_w - 1) do
+                local wy = mid_y + math.sin((px - bx) * 0.14 + day_seed * 0.5) * amp
+                for py = math.floor(wy - 1), math.floor(wy + 1) do
+                    if px >= x0 and px <= x1b and py >= y0 and py <= y1b then
+                        local cov = 1.0 - math.min(1, math.abs(py - wy))
+                        if cov > 0.1 then
+                            local g = bb:getPixel(px, py):getColor8().a
+                            bb:setPixel(px, py, Blitbuffer.Color8(math.floor(g * (1 - cov) + base_ink * cov + 0.5)))
+                        end
+                    end
+                end
+            end
+        end
+        baseline = baseline:new{}
 
         local vg = VerticalGroup:new{
             align = "center",

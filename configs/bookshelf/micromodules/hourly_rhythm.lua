@@ -11,14 +11,14 @@ local _cache
 
 local BUCKET_LABELS = { "12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p" }
 local PERSONA_NAMES = {
-    "Late Night Reader",
-    "Dawn Reader",
-    "Morning Reader",
-    "Midday Reader",
-    "Afternoon Reader",
-    "Late Afternoon",
-    "Evening Reader",
-    "Night Owl",
+    "Midnight Kitty",
+    "Dawn Whiskers",
+    "Early Purr",
+    "Sunbeam Cat",
+    "Afternoon Napper",
+    "Dusk Reader",
+    "Evening Purrs",
+    "Night Owl Cat",
 }
 
 local function queryRhythm()
@@ -197,13 +197,41 @@ return {
             end
         end
 
+        local Blitbuffer = require("ffi/blitbuffer")
+        local Widget     = require("ui/widget/widget")
+        local base_h     = math.max(4, sc(4))
+        local day_seed   = (tonumber(os.date("%Y%m%d")) or 1) % 73
+        local base_ink   = 115
+        pcall(function() if Kit.COLOR_MUTED then base_ink = Kit.COLOR_MUTED:getColor8().a end end)
+        local wiggly_axis = Widget:extend{}
+        function wiggly_axis:init() self.dimen = Geom:new{ w = bars_w, h = base_h } end
+        function wiggly_axis:getSize() return Geom:new{ w = bars_w, h = base_h } end
+        function wiggly_axis:paintTo(bb, bx, by)
+            self.dimen = Geom:new{ x = bx, y = by, w = bars_w, h = base_h }
+            local mid_y = by + base_h / 2
+            local amp = math.max(0.7, base_h * 0.22)
+            local x0, y0, x1b, y1b = bx, by, bx + bars_w - 1, by + base_h - 1
+            for px = math.floor(bx), math.floor(bx + bars_w - 1) do
+                local wy = mid_y + math.sin((px - bx) * 0.16 + day_seed * 0.6) * amp
+                for py = math.floor(wy - 1), math.floor(wy + 1) do
+                    if px >= x0 and px <= x1b and py >= y0 and py <= y1b then
+                        local cov = 1.0 - math.min(1, math.abs(py - wy))
+                        if cov > 0.1 then
+                            local g = bb:getPixel(px, py):getColor8().a
+                            bb:setPixel(px, py, Blitbuffer.Color8(math.floor(g * (1 - cov) + base_ink * cov + 0.5)))
+                        end
+                    end
+                end
+            end
+        end
+
         local vg = VerticalGroup:new{
             align = "center",
             hdr,
             persona,
-            VerticalSpan:new{ width = sc(4) },
+            VerticalSpan:new{ width = sc(3) },
             bars,
-            LineWidget:new{ dimen = Geom:new{ w = bars_w, h = 1 }, background = Kit.COLOR_MUTED },
+            wiggly_axis:new{},
             VerticalSpan:new{ width = sc(2) },
             ticks,
         }

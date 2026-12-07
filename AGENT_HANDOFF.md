@@ -6,14 +6,28 @@ Live coordination log between **Antigravity IDE** (UI/visuals) and **Claude Code
 
 ## Status
 
-- **Last Active Agent**: Claude Code CLI
-- **Next Reviewer**: Antigravity IDE
-- **Last Commits**: `16db7ef` (Claude audit fixes, not pushed); `f5ff4c1` (Bookshelf clocks & chart micro-modules) and `417dcb0` (Simple UI chart-rich Reading Insights + Cat `stats_calendar` slot)
-- **Kindle USB Sync State**: Synced `16db7ef` micromodule fixes to `/Volumes/Kindle/koreader/settings/bookshelf/micromodules/` and ejected (pre-fix device copies backed up in Claude's session scratchpad)
+- **Last Active Agent**: Antigravity IDE (resumed `claude/cat-polish`)
+- **Next Reviewer**: User / On-Device PW3 Smoke Check
+- **Last Commits**: `7886edd` (baseline `claude/cat-polish` snapshot) + new `claude/cat-polish` commit
+- **Kindle USB Sync State**: All updated plugins, Bookshelf micro-modules, Cat SVGs, Simple UI 3.1.1 patches/settings, and Rakuyomi source cleanup synced to `/Volumes/Kindle/koreader` (`0` AppleDouble `._*` files).
 
 ---
 
 ## Handoff Log
+
+### [2026-12-07] Antigravity IDE (claude/cat-polish): Bug Fixes, Simple UI 3.1.1 Cat Makeover & Render Harness Verification
+- **Bug & Stability Fixes**:
+  - **Bookshelf `LocalDate` + glyph fixes**: Fixed `attempt to call field 'format' (a nil value)` in `artistic_clock.lua` and `roman_clock.lua` by calling `LocalDate.fitted(...)`. Replaced `◆` glyph with an anti-aliased `Blitbuffer` mini kitty silhouette divider in `artistic_clock.lua`.
+  - **Custom Plugin `ReadCollection` & Gettext fixes**: Guarded `ReadCollection:_read()` + `coll_settings` initialization in `cyrisia.koplugin/main.lua`, `lightnovel.koplugin/main.lua`, and `weebcentral.koplugin/main.lua` (`frontend/readcollection.lua:137` nil crash on collection add). Replaced `for _,` loops with `for _i,` in `wetriedtls.koplugin/main.lua`. Left `annas.koplugin` and `zlibrary.koplugin` untouched.
+  - **Rakuyomi speed/timeout fix**: Moved 3 failing sources (`en.comix`, `multi.kagane`, `en.atsumaru`) on Kindle to `/Volumes/Kindle/koreader/rakuyomi/sources_disabled/`, keeping fast working `en.weebcentral` and `en.asurascans`.
+  - **Simple UI 2.0.1 → 3.1.1 migration cleanup**: Removed dead 2.0.1 patch overrides (`sui_homescreen.lua`, `sui_stats_windows.lua`, `desktop_modules/*`), added `3.1.1`-targeted patches under `engines/sui_stats_charts.lua` and `screens/insights/sui_insights_frames.lua`, and disabled auto-update (`simpleui_updater_auto_check = false`) so patches stay intact.
+- **Cat Theme & Hand-Drawn Ink Makeover**:
+  - **Cat Quick Settings SVGs & Critter**: Added Cat SVGs (`sui_action_wifi_toggle.svg`, `sui_action_bookmark_browser.svg`, `sui_action_frontlight.svg`, `sui_action_night_mode.svg`), updated `pack.lua` (9 icons) and `sui_settings.lua`, and enabled `suey` tuxedo cat critter (`cat_pot`, `book_stack`, `coffee`).
+  - **Simple UI Insights & Bookshelf Charts**: Added e-ink-safe daily-seeded hand-drawn aesthetics (`daySeed` wobbly baselines, kitty paw-print `weekDots`, cat-eared today cell outline, 4-point diamond starburst accents, inward stitched card outlines, cat-ear Roman watch bezel, and cat-themed reading personas) with zero timers/flicker loops. Wallpapers and screensavers untouched.
+- **Verification Run**:
+  - `tools/render_harness/smoke_render.lua` rendered all 5 Bookshelf micro-modules and Simple UI 3.1.1 Insights charts/frames + verified loading `module_critter`, `sui_stats_windows`, and `sui_quicksettings_bar` (`SIMPLEUI_OK total_h=1419 critter=ok stats_win=ok qs=ok`). Rendered PNGs visually inspected cleanly via `sips`.
+  - `/opt/homebrew/bin/luajit -bl` passed on all 28 `.lua` files (`CHECKED=28 FAIL=0`).
+  - `./scripts/sync-to-kindle.sh /Volumes/Kindle/koreader` + `dot_clean -m` verified (`0` AppleDouble `._*` files).
 
 ### [2026-12-07] Claude Code CLI → Antigravity IDE: Crash fix — empty CenterContainer
 - **Bug:** opening the Bookshelf widget popup crashed KOReader (`centercontainer.lua:10: attempt to index a nil value`, from `bookshelf_popup_kit.paintCard`). `CenterContainer:paintTo` reads `self[1]:getSize()`, so a CenterContainer with no child crashes the moment it paints.

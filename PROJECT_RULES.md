@@ -8,7 +8,7 @@ Both **Antigravity IDE** (Visual Designer / Frontend Architect) and **Claude Cod
 
 - **Primary Device**: Amazon **Kindle Paperwhite 3 (PW3)** — `1072 × 1448` e-ink display (~`300 DPI`), `16`-level monochrome grayscale (`0.0` black → `1.0` white), constrained RAM and CPU, mounted over USB on macOS at `/Volumes/Kindle`.
 - **Secondary Device**: **Onyx Boox / Android KOReader** — synced over ADB (`scripts/sync-to-boox.sh` → `/sdcard/koreader`).
-- **Runtime**: **KOReader** (LuaJIT + C FFI `Blitbuffer` + MuPDF/SQLite3). Note that `luac`/`luajit` is not installed natively on the macOS host; validate Lua syntax, bracket balance, gettext shadowing, and SQLite queries carefully before deploying.
+- **Runtime**: **KOReader** (LuaJIT + C FFI `Blitbuffer` + MuPDF/SQLite3). `/opt/homebrew/bin/luajit` is installed on the macOS host, and `tools/render_harness/` runs headless offscreen PW3 (`1072 × 1448`) renders on macOS against vendored KOReader + extracted arm64 macOS libraries. Always bytecode-check `.lua` edits with `/opt/homebrew/bin/luajit -bl` before syncing.
 - **USB Sync Workflow**: Local edits in this repository sync to `/Volumes/Kindle/koreader` via `./scripts/sync-to-kindle.sh`.
 
 ---
@@ -23,12 +23,12 @@ Both **Antigravity IDE** (Visual Designer / Frontend Architect) and **Claude Cod
   - `annas.koplugin/` — Anna's Archive client namespaced under `annas_zlibrary.*` so it coexists cleanly with `zlibrary.koplugin/`.
   - `zlibrary.koplugin/` — Official Z-Library KOReader plugin.
 - **UI Configurations & Core Patches (`configs/`)**:
-  - `configs/simpleui/sui_settings.lua` — Simple UI configuration (transparent bars, Cat bottom dock + `stats_calendar` Quick Settings slot, centered Home screen over `sui_05_misty_cat.jpg`).
-  - `configs/simpleui/sui_icons/packs/Cat/` — Monochrome `#000000` silhouette Cat SVG icons (`48 × 48` viewBox).
-  - `configs/simpleui/plugin_patches/` — Upstream-compatible overrides synced over `simpleui.koplugin/` (`sui_homescreen.lua`, `sui_stats_windows.lua`, `desktop_modules/module_currently.lua`, `desktop_modules/module_books_shared.lua`).
+  - `configs/simpleui/sui_settings.lua` — Simple UI `3.1.1` configuration (transparent bars, Cat bottom dock + Quick Settings slots with `suey` tuxedo cat critter & cozy decor, `simpleui_updater_auto_check = false`).
+  - `configs/simpleui/sui_icons/packs/Cat/` — Monochrome `#000000` silhouette Cat SVG icons (`48 × 48` viewBox) covering dock slots (`library`, `homescreen`, `settings`, `power`) and Quick Settings (`stats_calendar`, `wifi_toggle`, `bookmark_browser`, `frontlight`, `night_mode`).
+  - `configs/simpleui/plugin_patches/` — Simple UI `3.1.1` compatible overrides synced into `simpleui.koplugin/` (`engines/sui_stats_charts.lua`, `screens/insights/sui_insights_frames.lua`).
   - `configs/bookshelf/settings.lua` — Bookshelf `"plain"` theme + 2-page Fullscreen Modules grid (`6` cols × `7` rows).
-  - `configs/bookshelf/micromodules/` — Custom drop-in Bookshelf micro-modules (`artistic_clock.lua`, `roman_clock.lua`, `weekly_chart.lua`, `reading_heatmap.lua`, `hourly_rhythm.lua`).
-  - `configs/rakuyomi/settings.json` — Rakuyomi grid view + curated manga/manhwa sources.
+  - `configs/bookshelf/micromodules/` — Custom drop-in Bookshelf micro-modules (`artistic_clock.lua`, `roman_clock.lua`, `weekly_chart.lua`, `reading_heatmap.lua`, `hourly_rhythm.lua`) using `bookshelf_localdate.fitted` and hand-drawn daily-seeded e-ink inkwork.
+  - `configs/rakuyomi/settings.json` — Rakuyomi grid view + curated working sources (`en.weebcentral`, `en.asurascans`; failing sources moved to `rakuyomi/sources_disabled/` on device).
 - **Wallpapers & Overlays (`assets/screensavers/`)**: Static e-ink wallpapers (`sui_*.jpg`) and alpha-transparent PNG lockscreen overlays (`transparent*.png`).
 
 ---

@@ -1,10 +1,24 @@
 -- ./settings/simpleui/sui_settings.lua
 return {
+    ["simpleui_action_bookmark_browser_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_bookmark_browser.svg",
+    ["simpleui_action_frontlight_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_frontlight.svg",
     ["simpleui_action_home_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_library.svg",
     ["simpleui_action_homescreen_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_homescreen.svg",
+    ["simpleui_action_night_mode_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_night_mode.svg",
     ["simpleui_action_power_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_power.svg",
     ["simpleui_action_stats_calendar_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_stats_calendar.svg",
     ["simpleui_action_sui_settings_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_settings.svg",
+    ["simpleui_action_wifi_toggle_icon"] = "/mnt/us/koreader/settings/simpleui/sui_icons/packs/Cat/sui_action_wifi_toggle.svg",
+    ["simpleui_critter_cfg_bubble_style"] = "pixel",
+    ["simpleui_critter_cfg_decor_left"] = {
+        [1] = "cat_pot",
+        [2] = "book_stack",
+    },
+    ["simpleui_critter_cfg_decor_right"] = {
+        [1] = "coffee",
+    },
+    ["simpleui_critter_cfg_pick"] = "suey",
+    ["simpleui_critter_cfg_reactions"] = true,
     ["simpleui_bar_bottom_margin_pct"] = 130,
     ["simpleui_bar_dotpager_always"] = false,
     ["simpleui_bar_enabled"] = true,
@@ -164,6 +178,7 @@ return {
     ["simpleui_qa_list"] = {},
     ["simpleui_qa_migrated_v1"] = true,
     ["simpleui_qa_row_instances"] = {},
+    ["simpleui_qs_bar_critter_enabled"] = true,
     ["simpleui_qs_bar_enabled"] = true,
     ["simpleui_qs_bar_frontlight"] = false,
     ["simpleui_qs_bar_open_fm"] = true,
@@ -267,5 +282,5 @@ return {
     ["simpleui_topbar_enabled"] = true,
     ["simpleui_ui_font_enabled"] = true,
     ["simpleui_ui_font_name"] = "Inter 18pt",
-    ["simpleui_updater_auto_check"] = true,
+    ["simpleui_updater_auto_check"] = false,
 }

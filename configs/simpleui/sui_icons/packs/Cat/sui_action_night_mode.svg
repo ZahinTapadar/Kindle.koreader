@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Crescent moon cradle -->
+  <path d="M 33 10 A 15 15 0 1 0 38 35 A 12 12 0 1 1 33 10 Z" fill="#000000"/>
+  <!-- Cute sleepy kitty sitting inside moon curve -->
+  <polygon points="22.5,24 21,16.5 27,21.5" fill="#000000"/>
+  <polygon points="32.5,24 34,16.5 28,21.5" fill="#000000"/>
+  <ellipse cx="27.5" cy="25" rx="6" ry="5.2" fill="#000000"/>
+  <path d="M 24.4 24.8 Q 25.4 26 26.4 24.8" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M 28.6 24.8 Q 29.6 26 30.6 24.8" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- Little 4-point star above -->
+  <path d="M 37 11 L 38.2 14.2 L 41.4 15.4 L 38.2 16.6 L 37 19.8 L 35.8 16.6 L 32.6 15.4 L 35.8 14.2 Z" fill="#000000"/>
+</svg>

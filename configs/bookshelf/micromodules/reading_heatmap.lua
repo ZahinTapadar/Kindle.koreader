@@ -136,7 +136,7 @@ return {
         local face_sub           = Kit.face(11, ctx.scale)
 
         local hdr_l = TextWidget:new{
-            text    = _("35-DAY HEATMAP"),
+            text    = _("35-DAY PAW MATRIX"),
             face    = face_hdr,
             bold    = bold_hdr,
             fgcolor = Kit.COLOR_MUTED,
