@@ -18,7 +18,13 @@ for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
 done
 
 echo "Syncing configs and screensavers to $KINDLE_KO/settings..."
-mkdir -p "$KINDLE_KO/settings/bookshelf/micromodules" "$KINDLE_KO/settings/bookshelf/ornaments" "$KINDLE_KO/settings/screensavers" "$KINDLE_KO/settings/simpleui/sui_wallpapers" "$KINDLE_KO/settings/simpleui/sui_icons" "$KINDLE_KO/patches"
+mkdir -p "$KINDLE_KO/settings/bookshelf/micromodules" "$KINDLE_KO/settings/bookshelf/ornaments" "$KINDLE_KO/settings/bookends_presets" "$KINDLE_KO/settings/screensavers" "$KINDLE_KO/settings/simpleui/sui_wallpapers" "$KINDLE_KO/settings/simpleui/sui_icons" "$KINDLE_KO/patches"
+if [[ -f "$REPO_ROOT/configs/bookends/settings.lua" ]]; then
+  cp "$REPO_ROOT/configs/bookends/settings.lua" "$KINDLE_KO/settings/bookends.lua"
+fi
+if [[ -d "$REPO_ROOT/configs/bookends/presets" ]]; then
+  rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/bookends/presets/" "$KINDLE_KO/settings/bookends_presets/"
+fi
 cp "$REPO_ROOT/configs/bookshelf/settings.lua" "$KINDLE_KO/settings/bookshelf/settings.lua"
 if [[ -d "$REPO_ROOT/configs/bookshelf/micromodules" ]]; then
   rsync -av --exclude='.DS_Store' --exclude='._*' "$REPO_ROOT/configs/bookshelf/micromodules/" "$KINDLE_KO/settings/bookshelf/micromodules/"
