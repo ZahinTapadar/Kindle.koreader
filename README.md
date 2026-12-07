@@ -1,0 +1,45 @@
+# Kindle KOReader Modular Setup
+
+A modular, version-controlled setup for **KOReader** on Kindle, including custom web-novel reader plugins, third-party plugin compatibility fixes, UI configurations, and a one-command USB sync script.
+
+## Repository Structure
+
+```
+.
+├── plugins/
+│   ├── cyrisia.koplugin/      # Custom Cyrisia.com browser, EPUB compiler & reader
+│   ├── wetriedtls.koplugin/   # Custom WeTriedTLS.com novel reader & EPUB compiler
+│   ├── annas.koplugin/        # Anna's Archive plugin (namespaced to `annas_zlibrary` to coexist with zlibrary.koplugin)
+│   └── zlibrary.koplugin/     # Official Z-Library plugin (v1.0.65)
+├── configs/
+│   ├── bookshelf/settings.lua # Bookshelf plain theme + Fullscreen Stats Modules dashboard
+│   └── simpleui/sui_settings.lua # Simple UI modern framed dock, card frames, & Stats tab
+└── scripts/
+    └── sync-to-kindle.sh      # Sync plugins & configs to /Volumes/Kindle/koreader
+```
+
+## Plugins
+
+- **[`cyrisia.koplugin`](plugins/cyrisia.koplugin/README.md)** — Browse and search `cyrisia.com`, view book covers in **Cover View** or **List View** (with non-blocking background cover loading), save **Favorites**, track **Previously Downloaded**, compile entire web-novel series into `.epub` with embedded cover + TOC, and add series to KOReader Collections.
+- **[`wetriedtls.koplugin`](plugins/wetriedtls.koplugin/README.md)** — Read web novels from `wetriedtls.com` (pre-loaded with *The Forgotten Curse Knight*), download single chapters, **Next 20 Missing Chapters**, or **Entire Series as EPUB with Cover**.
+- **[`annas.koplugin`](plugins/annas.koplugin/README.md)** — Anna's Archive KOReader plugin, patched so its internal Lua modules use `annas_zlibrary.*` instead of `zlibrary.*`, preventing `package.loaded` collisions with `zlibrary.koplugin`.
+- **[`zlibrary.koplugin`](plugins/zlibrary.koplugin/README.md)** — Official Z-Library KOReader plugin (`v1.0.65`) with search, Recommended (Personally recommended), Most Popular, and OTA updates.
+
+## UI Configurations
+
+- **Simple UI (`configs/simpleui/sui_settings.lua`)**:
+  - Floating `"framed"` bottom bar (`90%` width) with **Home**, **Stats (`stats_calendar`)**, **Settings**, and **Power** tabs.
+  - Card frames enabled on **Currently Reading** (`with_pct` progress bar) and **Recent** books.
+  - Wallpaper opacity tuned to `25%` for crisp e-ink contrast.
+- **Bookshelf (`configs/bookshelf/settings.lua`)**:
+  - Minimal `"plain"` theme across shelf tabs.
+  - Fullscreen Modules Dashboard (`analogue_clock`, `reading_stats`, `reading_streak`, `reading_goal`) accessible from the top-bar Modules icon, plus **Reading calendar** in the Start Menu.
+
+## Syncing to Kindle
+
+1. Connect your Kindle via USB (mounted at `/Volumes/Kindle`).
+2. Run:
+   ```bash
+   ./scripts/sync-to-kindle.sh
+   ```
+3. Safely eject your Kindle and restart KOReader.
