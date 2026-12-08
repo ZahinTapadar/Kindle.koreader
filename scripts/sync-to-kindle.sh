@@ -13,7 +13,7 @@ fi
 echo "Syncing plugins to $KINDLE_KO/plugins..."
 for plugin in "$REPO_ROOT"/plugins/*.koplugin; do
   name="$(basename "$plugin")"
-  rsync -av --delete --exclude='.git' --exclude='._*' --exclude='.DS_Store' --exclude='hardcover_config.lua' \
+  rsync -av --delete --exclude='.git' --exclude='._*' --exclude='.DS_Store' --exclude='hardcover_config.lua' --exclude='ranobe_credentials.lua' \
     "$plugin/" "$KINDLE_KO/plugins/$name/"
 done
 
