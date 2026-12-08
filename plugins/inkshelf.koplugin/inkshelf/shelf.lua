@@ -1371,43 +1371,43 @@ function Shelf:monogram(name, size)
 end
 
 function Shelf:sourceCard(src)
-    local pad = S(16)
+    local pad = S(13)
     local tw = self.CW - S(3) - 2 * pad - 2
     local head = HorizontalGroup:new{ align = "center",
-        self:monogram(src.name, 46),
-        Kit.hspace(14),
+        self:monogram(src.name, 40),
+        Kit.hspace(12),
         VerticalGroup:new{ align = "left",
-            Kit.text(src.name, "display", 20, Theme.ink, tw - S(60)),
+            Kit.text(src.name, "display", 18, Theme.ink, tw - S(54)),
             Kit.caps((src.kind == "manga" and _("Manga") or _("Novels")) .. " · " ..
                 (src.lang == "multi" and _("many languages") or (src.lang or ""):upper()), 10, Theme.muted),
         },
     }
     local col = VerticalGroup:new{ align = "left", head }
     if src.description then
-        col[#col + 1] = Kit.vspace(10)
-        col[#col + 1] = Kit.para(src.description, "serif", 14, tw, Theme.ink2, 2)
+        col[#col + 1] = Kit.vspace(6)
+        col[#col + 1] = Kit.para(src.description, "serif", 13, tw, Theme.ink2, 1)
     end
-    col[#col + 1] = Kit.vspace(14)
+    col[#col + 1] = Kit.vspace(10)
     local pills = HorizontalGroup:new{ align = "center" }
     local function add(p, tap)
         if #pills > 0 then pills[#pills + 1] = Kit.hspace(8) end
         pills[#pills + 1] = Kit.hit(self.hits, p, tap)
     end
     if src.supports and src.supports.search ~= false and src.search then
-        add(Kit.pill(_("Search"), { style = "primary", h = 36, size = 14 }), function() self:askSearch(src) end)
+        add(Kit.pill(_("Search"), { style = "primary", h = 34, size = 13 }), function() self:askSearch(src) end)
     end
     if src.popular then
-        add(Kit.pill(_("Popular"), { h = 36, size = 14 }), function()
+        add(Kit.pill(_("Popular"), { h = 34, size = 13 }), function()
             self:openListing(src, _("Popular"), function(page, ctx) return src:popular(page, ctx) end)
         end)
     end
     if src.latest and (not src.supports or src.supports.latest ~= false) then
-        add(Kit.pill(_("Latest"), { h = 36, size = 14 }), function()
+        add(Kit.pill(_("Latest"), { h = 34, size = 13 }), function()
             self:openListing(src, _("Latest"), function(page, ctx) return src:latest(page, ctx) end)
         end)
     end
     col[#col + 1] = pills
-    return Kit.card(self.CW, col, { pad = 16, radius = 14, shadow = true })
+    return Kit.card(self.CW, col, { pad = 13, radius = 14, shadow = true })
 end
 
 function Shelf:view_browse(v)
@@ -1449,7 +1449,7 @@ function Shelf:view_browse(v)
     local built, entries = {}, {}
     for i, src in ipairs(cards) do
         built[i] = function() return self:sourceCard(src) end
-        entries[i] = { i = i, h = S(176) + S(12) }
+        entries[i] = { i = i, h = S(138) + S(10) }
     end
     local pages = paginate(entries, avail, avail)
     v.page = math.min(v.page or 1, #pages)

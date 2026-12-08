@@ -213,10 +213,11 @@ function Http.request(url, opts)
         }
         local code, rh, body, err = Http.transport(req)
         -- On KOReader devices, LuaSec's older OpenSSL cipher suite or strict TLS checks can fail
-        -- (network/SSL error) or trigger non-challenge 403s where system curl succeeds.
-        if Http.transport == socket_transport and (not code or (code == 403 and not (rh and rh["cf-mitigated"]))) then
+        -- (network/SSL error), trigger non-challenge 403s, or receive forced gzip responses.
+        local ce = rh and tostring(rh["content-encoding"] or ""):lower()
+        if Http.transport == socket_transport and (not code or (code == 403 and not (rh and rh["cf-mitigated"])) or ce:find("gzip", 1, true)) then
             local c_code, c_rh, c_body, c_err = curl_transport(req)
-            if c_code and (not code or c_code ~= 403) then
+            if c_code and (not code or c_code ~= 403 or ce:find("gzip", 1, true)) then
                 code, rh, body, err = c_code, c_rh, c_body, c_err
             end
         end
