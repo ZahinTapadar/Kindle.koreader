@@ -1,7 +1,7 @@
 --[[--
-InkShelf: a Mihon / LNReader style manga, manhwa and web-novel reader for
-KOReader. Entry point: registers menu entries and reader hooks only; the
-rest loads the first time you open it.
+InkShelf: an LNReader-style web-novel hub for KOReader. Entry point:
+registers menu entries and reader hooks only; the rest loads the first time
+you open it.
 
 @module koplugin.InkShelf
 ]]
@@ -59,7 +59,7 @@ function InkShelf:addToMainMenu(menu_items)
         }
     else
         menu_items.inkshelf = {
-            text = _("InkShelf (manga & novels)"),
+            text = _("InkShelf · Novel Hub"),
             sorting_hint = "search",
             callback = function() self:onShowInkShelf() end,
         }

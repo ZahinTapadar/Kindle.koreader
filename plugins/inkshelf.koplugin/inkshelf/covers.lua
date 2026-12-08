@@ -31,6 +31,33 @@ function Covers.init(dir)
     return Covers
 end
 
+local MAX_COVER_W = 240
+
+local function shrink_to_png(src_path, dst_png)
+    local ok_ri, RenderImage = pcall(require, "ui/renderimage")
+    if not ok_ri or not RenderImage then return false end
+    local ok, res = pcall(function()
+        local bb = RenderImage:renderImageFile(src_path, false, nil, nil)
+        if not bb then return false end
+        local w, h = bb:getWidth(), bb:getHeight()
+        if not w or not h or w <= 0 or h <= 0 or (w * h) > 20e6 then
+            bb:free()
+            return false
+        end
+        if w > MAX_COVER_W then
+            local nh = math.max(1, math.floor(h * MAX_COVER_W / w + 0.5))
+            local scaled = RenderImage:scaleBlitBuffer(bb, MAX_COVER_W, nh, true)
+            if scaled and scaled ~= bb then bb:free(); bb = scaled end
+        end
+        local okw = bb:writePNG(dst_png)
+        bb:free()
+        return okw ~= false and (Util.fileSize(dst_png) or 0) > 100
+    end)
+    if ok and res then return true end
+    os.remove(dst_png)
+    return false
+end
+
 local function base(key) return Covers.dir .. "/" .. Util.hash(key) end
 
 --- Path of the cached cover for a series key, or nil.
@@ -39,7 +66,16 @@ function Covers.file(key)
     local b = base(key)
     for _, ext in ipairs(EXTS) do
         local p = b .. "." .. ext
-        if Util.exists(p) then return p end
+        if Util.exists(p) then
+            -- Re-save older oversized or .webp covers once as lightweight PNGs so PW3 ImageCache stays happy.
+            if (ext == "webp" or (Util.fileSize(p) or 0) > 180 * 1024) and shrink_to_png(p, b .. ".png.tmp") then
+                local final_png = b .. ".png"
+                if p ~= final_png then os.remove(p) else os.remove(final_png) end
+                os.rename(b .. ".png.tmp", final_png)
+                return final_png
+            end
+            return p
+        end
     end
     return nil
 end
@@ -54,6 +90,17 @@ function Covers.fetch(key, url, headers)
     if not ok then os.remove(tmp); return nil end
     local ext = sniff(tmp)
     if not ext or (Util.fileSize(tmp) or 0) > 2 * 1024 * 1024 then os.remove(tmp); return nil end
+    if ext == "webp" or (Util.fileSize(tmp) or 0) > 120 * 1024 then
+        local png_tmp = base(key) .. ".png.tmp"
+        if shrink_to_png(tmp, png_tmp) then
+            os.remove(tmp)
+            local final_png = base(key) .. ".png"
+            os.remove(final_png)
+            os.rename(png_tmp, final_png)
+            return final_png
+        end
+        os.remove(png_tmp)
+    end
     local final = base(key) .. "." .. ext
     os.rename(tmp, final)
     return final

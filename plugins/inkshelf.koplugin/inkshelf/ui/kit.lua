@@ -313,9 +313,20 @@ function Kit.cover(o)
     local file = Covers.file(o.key)
     local base
     if file then
-        base = ImageWidget:new{ file = file, width = w, height = h, scale_factor = 0, crop_to_fit = true,
-            dim = o.dim }
-    else
+        local img = ImageWidget:new{
+            file = file, width = w, height = h, scale_factor = 0, crop_to_fit = true,
+            file_do_cache = false, image_disposable = true, dim = o.dim,
+        }
+        -- Probe render safely so a corrupt image or tight LRU cache never crashes the whole view.
+        local ok = pcall(img.getSize, img)
+        if ok then
+            base = img
+        else
+            pcall(img.free, img)
+            file = nil
+        end
+    end
+    if not base then
         base = Kit.placeholder(o.title, o.author, w, h)
     end
     local group = OverlapGroup:new{ dimen = Geom:new{ w = w, h = h }, base,

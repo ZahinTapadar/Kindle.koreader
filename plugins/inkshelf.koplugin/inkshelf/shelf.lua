@@ -338,25 +338,22 @@ function Shelf:fetchVisibleCoversAsync(view)
     end)
 end
 
-function Shelf:askGlobalSearch(default_kind)
+function Shelf:askGlobalSearch()
     local InputDialog = require("ui/widget/inputdialog")
     local dlg
-    local function run(kind, kind_title)
+    local function run()
         local q = dlg:getInputText()
         UIManager:close(dlg)
         if not q or not q:match("%S") then return end
         self.last_query = q
         local sources = {}
-        local kinds = kind and { kind } or { "manga", "novel" }
-        for ___, k in ipairs(kinds) do
-            for __, src in ipairs(App.sources.ofKind(k)) do
-                if src.search and (not src.supports or src.supports.search ~= false) then
-                    sources[#sources + 1] = src
-                end
+        for __, src in ipairs(App.sources.ofKind("novel")) do
+            if src.search and (not src.supports or src.supports.search ~= false) then
+                sources[#sources + 1] = src
             end
         end
         if #sources == 0 then
-            return App:error(_("No searchable sources enabled."))
+            return App:error(_("No active novel sources enabled. Open Browse → Select sources to enable one."))
         end
         App:runOnline(function()
             local merged = {}
@@ -376,7 +373,7 @@ function Shelf:askGlobalSearch(default_kind)
             Trapper:clear()
             local view = {
                 kind = "listing", is_global = true,
-                src = { id = "_global", name = kind_title },
+                src = { id = "_global", name = _("Active Novel Sources") },
                 title = T(_("“%1”"), q),
                 state = { items = merged, page = 1, has_next = false },
             }
@@ -384,20 +381,14 @@ function Shelf:askGlobalSearch(default_kind)
             self:fetchVisibleCoversAsync(view)
         end)
     end
-    local buttons = {
-        { text = _("Cancel"), id = "close", callback = function() UIManager:close(dlg) end },
-        { text = _("Manga"), callback = function() run("manga", _("All Manga Sources")) end },
-        { text = _("Novels"), callback = function() run("novel", _("All Novel Sources")) end },
-        { text = _("All"), is_enter_default = not default_kind,
-          callback = function() run(nil, _("All Sources")) end },
-    }
-    if default_kind == "manga" then buttons[2].is_enter_default = true
-    elseif default_kind == "novel" then buttons[3].is_enter_default = true end
     dlg = InputDialog:new{
-        title = _("Search all sources"),
+        title = _("Search active novel sources"),
         input = self.last_query or "",
-        input_hint = _("Series title or keyword…"),
-        buttons = { buttons },
+        input_hint = _("Novel title or keyword…"),
+        buttons = { {
+            { text = _("Cancel"), id = "close", callback = function() UIManager:close(dlg) end },
+            { text = _("Search"), is_enter_default = true, callback = run },
+        } },
     }
     UIManager:show(dlg)
     dlg:onShowKeyboard()
@@ -641,7 +632,7 @@ function Shelf:emptyCard()
         VerticalGroup:new{ align = "left",
             Kit.text(_("Your shelf is waiting"), "display", 22, Theme.ink, tw),
             Kit.vspace(6),
-            Kit.para(_("Find manga or web novels in your enabled sources and add them here. Ready offline whenever you pick up your Kindle."),
+            Kit.para(_("Find light novels or web novels in your selected sources and add them here. Ready offline whenever you pick up your Kindle."),
                 "serif", 14, tw, Theme.ink2, 3, Theme.tint),
             Kit.vspace(14),
             HorizontalGroup:new{ align = "center",
@@ -718,7 +709,7 @@ function Shelf:view_home()
             bordersize = 1, color = Theme.line, radius = S(21), padding = 0, margin = 0, background = Theme.paper,
             Kit.left(bar_w - 2, S(42) - 2, HorizontalGroup:new{ align = "center",
                 Kit.hspace(14), Kit.icon("search", 18), Kit.hspace(10),
-                Kit.text(_("Search all manga and novels…"), "sans", 14, Theme.muted, bar_w - S(58)),
+                Kit.text(_("Search active novel sources…"), "sans", 14, Theme.muted, bar_w - S(58)),
             }) }, function() self:askGlobalSearch() end),
         icons,
     }
@@ -884,11 +875,14 @@ function Shelf:libraryEntries(filter)
     local all = App.store:library()
     local list = {}
     for __, e in ipairs(all) do
+        local total = e.total or 0
+        local unread = e.unread or 0
+        local read = total - unread
         local keep = filter == nil or filter == "all"
-            or (filter == "manga" and e.kind == "manga")
-            or (filter == "novel" and e.kind == "novel")
-            or (filter == "unread" and (e.unread or 0) > 0)
+            or (filter == "reading" and read > 0 and unread > 0)
+            or (filter == "unread" and unread > 0)
             or (filter == "downloaded" and (e.downloaded or 0) > 0)
+            or (filter == "completed" and total > 0 and unread == 0)
         if keep then list[#list + 1] = e end
     end
     local mode = App.store:getSetting("library_sort", "unread")
@@ -909,7 +903,7 @@ function Shelf:compactLibraryRow(e)
     local total = e.total or 0
     local read = total - unread
     local down = e.downloaded or 0
-    local sub = { kind_label(e.kind) .. " · " .. self:sourceName(e) }
+    local sub = { self:sourceName(e) }
     if total > 0 then sub[#sub + 1] = progress_label(read, total) end
     if down > 0 then sub[#sub + 1] = T(_("%1 saved"), down) end
     local col = VerticalGroup:new{ align = "left",
@@ -934,12 +928,16 @@ end
 function Shelf:view_library(v)
     local store = App.store
     v.lib_kind = v.lib_kind or store:getSetting("library_filter", "all")
+    if v.lib_kind == "manga" or v.lib_kind == "novel" then v.lib_kind = "all" end
     local all = store:library()
-    local n_all, n_manga, n_novel, n_unread, n_down = #all, 0, 0, 0, 0
+    local n_all, n_reading, n_unread, n_down, n_done = #all, 0, 0, 0, 0
     for __, e in ipairs(all) do
-        if e.kind == "manga" then n_manga = n_manga + 1 else n_novel = n_novel + 1 end
-        if (e.unread or 0) > 0 then n_unread = n_unread + 1 end
+        local total, unread = e.total or 0, e.unread or 0
+        local read = total - unread
+        if read > 0 and unread > 0 then n_reading = n_reading + 1 end
+        if unread > 0 then n_unread = n_unread + 1 end
         if (e.downloaded or 0) > 0 then n_down = n_down + 1 end
+        if total > 0 and unread == 0 then n_done = n_done + 1 end
     end
     local entries, mode = self:libraryEntries(v.lib_kind)
     local view_mode = store:getSetting("library_view", "grid")
@@ -947,17 +945,17 @@ function Shelf:view_library(v)
     local c = VerticalGroup:new{ align = "left" }
     c[#c + 1] = Kit.vspace(12)
     c[#c + 1] = self:header(_("Library"), {
-        { "search", function() self:askGlobalSearch((v.lib_kind == "manga" or v.lib_kind == "novel") and v.lib_kind or nil) end },
-        { "refresh", function() self:checkUpdates((v.lib_kind == "manga" or v.lib_kind == "novel") and v.lib_kind or nil) end },
+        { "search", function() self:askGlobalSearch() end },
+        { "refresh", function() self:checkUpdates(nil) end },
     })
     c[#c + 1] = Kit.vspace(8)
     local chips = HorizontalGroup:new{ align = "center" }
     for i, f in ipairs{
         { "all", _("All"), n_all },
-        { "manga", _("Manga"), n_manga },
-        { "novel", _("Novels"), n_novel },
+        { "reading", _("Reading"), n_reading },
         { "unread", _("Unread"), n_unread },
         { "downloaded", _("Offline"), n_down },
+        { "completed", _("Done"), n_done },
     } do
         if i > 1 then chips[#chips + 1] = Kit.hspace(6) end
         chips[#chips + 1] = Kit.hit(self.hits, Kit.filterChip(f[2], v.lib_kind == f[1], f[3]), function()
@@ -1378,7 +1376,7 @@ function Shelf:sourceCard(src)
         Kit.hspace(12),
         VerticalGroup:new{ align = "left",
             Kit.text(src.name, "display", 18, Theme.ink, tw - S(54)),
-            Kit.caps((src.kind == "manga" and _("Manga") or _("Novels")) .. " · " ..
+            Kit.caps(_("Novels") .. " · " ..
                 (src.lang == "multi" and _("many languages") or (src.lang or ""):upper()), 10, Theme.muted),
         },
     }
@@ -1410,44 +1408,112 @@ function Shelf:sourceCard(src)
     return Kit.card(self.CW, col, { pad = 13, radius = 14, shadow = true })
 end
 
+function Shelf:manageSourceRow(src)
+    local disabled = App.sources.isDisabled(src.id)
+    local caps = {}
+    if src.popular then caps[#caps + 1] = _("Popular") end
+    if src.latest and (not src.supports or src.supports.latest ~= false) then
+        caps[#caps + 1] = _("Latest")
+    end
+    if src.search and (not src.supports or src.supports.search ~= false) then
+        caps[#caps + 1] = _("Search")
+    end
+    local sub = (src.lang == "multi" and "MULTI" or (src.lang or "EN"):upper())
+        .. (#caps > 0 and (" · " .. table.concat(caps, " · ")) or "")
+    local pad = S(12)
+    local right_w = S(96)
+    local tw = self.CW - S(3) - 2 * pad - S(36 + 10) - right_w - S(8)
+    local toggle = Kit.hit(self.hits, Kit.pill(
+        disabled and _("Hidden") or _("Active"),
+        { style = disabled and "outline" or "primary", h = 32, size = 12 }
+    ), function()
+        App:setSourceDisabled(src.id, not disabled)
+        self:refresh()
+    end)
+    local row = HorizontalGroup:new{ align = "center",
+        self:monogram(src.name, 36),
+        Kit.hspace(10),
+        Kit.left(tw, S(40), VerticalGroup:new{ align = "left",
+            Kit.text(src.name, "display", 16, disabled and Theme.muted or Theme.ink, tw),
+            Kit.caps(sub, 10, Theme.muted, tw),
+        }),
+        Kit.hspace(8),
+        Kit.center(right_w, S(40), toggle),
+    }
+    return Kit.card(self.CW, row, { pad = 12, radius = 12, shadow = not disabled })
+end
+
 function Shelf:view_browse(v)
     local c = VerticalGroup:new{ align = "left" }
     c[#c + 1] = Kit.vspace(12)
-    v.browse_kind = v.browse_kind or "all"
-    local manga_list = App.sources.ofKind("manga")
-    local novel_list = App.sources.ofKind("novel")
+    if v.browse_tab ~= "sources" and v.browse_tab ~= "manage" then
+        v.browse_tab = "sources"
+    end
+    local active_list = App.sources.ofKind("novel")
+    local all_list = App.sources.list
     c[#c + 1] = self:header(_("Browse"), {
-        { "search", function() self:askGlobalSearch(v.browse_kind ~= "all" and v.browse_kind or nil) end },
+        { "search", function() self:askGlobalSearch("novel") end },
         { "folder", function() self:openDownloadsFolder() end },
     })
     c[#c + 1] = Kit.vspace(6)
     local chips = HorizontalGroup:new{ align = "center" }
     for i, f in ipairs{
-        { "all", _("All"), #manga_list + #novel_list },
-        { "manga", _("Manga"), #manga_list },
-        { "novel", _("Novels"), #novel_list },
+        { "sources", _("Active"), #active_list },
+        { "manage", _("Select sources"), #all_list },
     } do
         if i > 1 then chips[#chips + 1] = Kit.hspace(8) end
-        chips[#chips + 1] = Kit.hit(self.hits, Kit.filterChip(f[2], v.browse_kind == f[1], f[3]), function()
-            v.browse_kind, v.page = f[1], 1
+        chips[#chips + 1] = Kit.hit(self.hits, Kit.filterChip(f[2], v.browse_tab == f[1], f[3]), function()
+            v.browse_tab, v.page = f[1], 1
             self:refresh()
         end)
     end
     c[#c + 1] = chips
     c[#c + 1] = Kit.vspace(12)
-    local cards = {}
-    if v.browse_kind == "all" or v.browse_kind == "manga" then
-        for __, src in ipairs(manga_list) do cards[#cards + 1] = src end
-    end
-    if v.browse_kind == "all" or v.browse_kind == "novel" then
-        for __, src in ipairs(novel_list) do cards[#cards + 1] = src end
-    end
-    -- paginate cards by measured height; the Extensions card sits below
+
     local ext_card = self:extensionsCard()
+    if v.browse_tab == "manage" then
+        c[#c + 1] = Kit.para(_("Choose which novel sources appear in your Browse hub."), "serif", 13, self.CW, Theme.ink2, 1)
+        c[#c + 1] = Kit.vspace(10)
+        local avail = self.H - c:getSize().h - S(30) - S(67) - ext_card:getSize().h - S(12)
+        c:resetLayout()
+        local built, entries = {}, {}
+        for i, src in ipairs(all_list) do
+            built[i] = function() return self:manageSourceRow(src) end
+            entries[i] = { i = i, h = S(68) + S(8) }
+        end
+        local pages = paginate(entries, avail, avail)
+        v.page = math.min(v.page or 1, #pages)
+        for j, e in ipairs(pages[v.page]) do
+            if j > 1 then c[#c + 1] = Kit.vspace(8) end
+            c[#c + 1] = built[e.i]()
+        end
+        c[#c + 1] = Kit.vspace(12)
+        c[#c + 1] = ext_card
+        return self:frame(self:padded(c), self:pager(v, #pages), true)
+    end
+
+    if #active_list == 0 then
+        local box = VerticalGroup:new{ align = "left",
+            Kit.text(_("No active sources selected"), "display", 17, Theme.ink, self.CW - S(32)),
+            Kit.vspace(6),
+            Kit.para(_("Tap Select sources above to choose the light novel sources you want in your hub."), "serif", 13, self.CW - S(32), Theme.ink2, 2),
+            Kit.vspace(12),
+            Kit.hit(self.hits, Kit.pill(_("Select sources"), { style = "primary", h = 34, size = 13 }), function()
+                v.browse_tab, v.page = "manage", 1
+                self:refresh()
+            end),
+        }
+        c[#c + 1] = Kit.card(self.CW, box, { pad = 16, radius = 14, shadow = true })
+        c[#c + 1] = Kit.vspace(12)
+        c[#c + 1] = ext_card
+        return self:frame(self:padded(c), nil, true)
+    end
+
+    -- paginate active source cards by measured height; the Extensions card sits below
     local avail = self.H - c:getSize().h - S(30) - S(67) - ext_card:getSize().h - S(12)
     c:resetLayout()
     local built, entries = {}, {}
-    for i, src in ipairs(cards) do
+    for i, src in ipairs(active_list) do
         built[i] = function() return self:sourceCard(src) end
         entries[i] = { i = i, h = S(138) + S(10) }
     end

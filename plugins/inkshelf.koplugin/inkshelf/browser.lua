@@ -130,8 +130,6 @@ function Browser:homeScreen()
         return unread > 0 and T(_("%1 · %2 unread"), n, unread) or tostring(n)
     end
     local items = {
-        { text = _("Manga library"), mandatory = count("manga"), bold = true,
-          callback = function() self:push(function() return self:libraryScreen("manga") end) end },
         { text = _("Novel library"), mandatory = count("novel"), bold = true,
           callback = function() self:push(function() return self:libraryScreen("novel") end) end },
         { text = _("Updates"), mandatory = #store:updates() > 0 and tostring(#store:updates()) or "",
@@ -145,7 +143,7 @@ function Browser:homeScreen()
         { text = _("Settings"),
           callback = function() self:push(function() return self:settingsScreen() end) end },
     }
-    return "InkShelf", items, _("manga · manhwa · web novels")
+    return "InkShelf", items, _("web novels & light novels")
 end
 
 function Browser:openDownloadsFolder()
@@ -642,12 +640,7 @@ function Browser:settingsScreen()
         toggle("newest_first", true, _("Show newest chapters first")),
         toggle("auto_next", true, _("Open next chapter at end of chapter"),
             _("When you finish a chapter, InkShelf opens the next one (downloading it if needed). Not used if KOReader's own end-of-document action is 'Open next file'.")),
-        toggle("prefetch_novel", true, _("Novels: download next chapter ahead")),
-        toggle("prefetch_manga", false, _("Manga: download next chapter ahead")),
-        toggle("split_long_strips", true, _("Manga: split long-strip pages"),
-            _("Cuts manhwa/webtoon pages that are many screens tall into screen-sized slices while downloading, so they are readable on a 6-inch screen.")),
-        toggle("downscale_pages", false, _("Manga: shrink pages to screen (grayscale)"),
-            _("Re-saves every page at your screen width in grayscale. Smaller files and faster page turns, but each download takes longer.")),
+        toggle("prefetch_novel", true, _("Download next chapter ahead")),
         toggle("auto_download_new", false, _("Download new chapters when checking for updates")),
         toggle("delete_after_read", false, _("Delete chapters after reading them")),
         { text = _("Monthly reading goal"), mandatory = T(_("%1 chapters"), store:getSetting("monthly_goal", 60)),

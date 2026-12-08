@@ -190,15 +190,12 @@ end
 --- Downloads chapters with progress. Must run inside runOnline.
 -- Returns number downloaded, last path, error.
 function App:downloadChapters(rec, chapters)
-    self.downloader.image_opt = (rec.kind == "manga") and self:imageOpt() or nil
+    self.downloader.image_opt = nil
     local done, last_path, last_err = 0, nil, nil
     for n, ch in ipairs(chapters) do
         local label = Store.chapterLabel(ch)
-        local path, err = self.downloader:download(rec, ch, function(i, total)
+        local path, err = self.downloader:download(rec, ch, function()
             local prefix = #chapters > 1 and T("(%1/%2) ", n, #chapters) or ""
-            if rec.kind == "manga" then
-                return self:progress(T(_("%1Downloading %2\npage %3 of %4\n\nTap to cancel."), prefix, label, i, total))
-            end
             return self:progress(T(_("%1Downloading %2\n\nTap to cancel."), prefix, label))
         end)
         self.store:saveSeries(rec)
@@ -241,8 +238,7 @@ function App:openChapter(rec, ch, on_close)
         UIManager:nextTick(function() self:openFile(p) end)
     end
     local function prefetch_wanted()
-        local key = rec.kind == "manga" and "prefetch_manga" or "prefetch_novel"
-        return self.store:getSetting(key, rec.kind ~= "manga")
+        return self.store:getSetting("prefetch_novel", true)
     end
     local nxt = self.store:nextChapter(rec, ch.id)
     if path and not (prefetch_wanted() and nxt and not self.store:downloadedPath(rec, nxt.id)) then
